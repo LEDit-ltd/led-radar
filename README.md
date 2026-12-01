@@ -1,4 +1,4 @@
-# LED Radar
+# LEDit Radar
 
 Finds Greek public-sector tenders for **LED displays** (LED screens, video walls, γιγαντοοθόνες,
 LED signs/επιγραφές, variable-message signs, scoreboards). Lighting fixtures, PC monitors and
@@ -8,7 +8,7 @@ TVs are filtered out.
 
 ## For the sales team
 
-Download **LED Radar.exe** and run it. It checks for tenders every 30 minutes, highlights new ones,
+Download **LEDit Radar.exe** and run it. It checks for tenders every 30 minutes, highlights new ones,
 shows a Windows notification, and opens the tender PDF when you double-click a row.
 To start it with Windows, put a shortcut to it in `shell:startup`.
 

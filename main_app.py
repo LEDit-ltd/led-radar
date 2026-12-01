@@ -501,28 +501,34 @@ def write_feed(tenders: list[Tender], out_dir: Path, args) -> None:
     except (FileNotFoundError, ValueError, KeyError):
         old = {}
     now = datetime.now().replace(microsecond=0)
-    items = []
-    for t in tenders:
+
+    def item(t: Tender) -> dict:
         tid = f"{t.source}:{t.ref}"
         first_seen = old.get(tid) or now.isoformat()
-        t.is_new = datetime.fromisoformat(first_seen) >= now - timedelta(hours=48)
-        items.append({
+        t.is_new = t.is_open and datetime.fromisoformat(first_seen) >= now - timedelta(hours=48)
+        return {
             "id": tid, "source": t.source, "ref": t.ref, "title": t.title, "authority": t.authority,
             "region": t.region, "budget": t.budget, "procedure": t.procedure, "url": t.url,
             "deadline": t.deadline.isoformat() if t.deadline else None,
             "published": t.published.isoformat() if t.published else None,
             "score": t.score, "reasons": t.reasons, "first_seen": first_seen,
-        })
-    items.sort(key=lambda x: x["deadline"] or "9999")
-    feed_file.write_text(json.dumps({"updated": now.isoformat(), "count": len(items), "tenders": items},
+        }
+
+    open_t = [t for t in tenders if t.is_open]
+    closed_t = [t for t in tenders if not t.is_open]
+    items = sorted((item(t) for t in open_t), key=lambda x: x["deadline"] or "9999")
+    recent = sorted((item(t) for t in closed_t), key=lambda x: x["deadline"] or "", reverse=True)[:150]
+    feed_file.write_text(json.dumps({"updated": now.isoformat(), "count": len(items), "tenders": items,
+                                     "recent_days": args.days, "recent": recent},
                                     ensure_ascii=False, indent=1), encoding="utf-8")
-    tenders.sort(key=lambda t: (not t.is_new, t.deadline or datetime.max))
-    write_html(tenders, args, out_dir / "index.html")
-    log(f"\nFeed: {feed_file} ({len(items)} διαγωνισμοί, {sum(t.is_new for t in tenders)} νέοι <48h)")
+    open_t.sort(key=lambda t: (not t.is_new, t.deadline or datetime.max))
+    write_html(open_t, args, out_dir / "index.html")
+    log(f"\nFeed: {feed_file} ({len(items)} ανοιχτοί, {sum(t.is_new for t in open_t)} νέοι <48h, "
+        f"{len(recent)} έληξαν πρόσφατα)")
 
 
 def run_once(args) -> list[Tender]:
-    open_only = not args.all
+    open_only = not args.all and not args.feed  # the feed also carries recently closed tenders
     log(f"Αναζήτηση διαγωνισμών για οθόνες LED - τελευταίες {args.days} μέρες...")
     tenders: list[Tender] = []
     tenders += fetch_kimdis(args.days, open_only, args.max_pages)

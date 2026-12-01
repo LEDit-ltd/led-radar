@@ -1,8 +1,8 @@
 @echo off
-REM Builds "dist\LED Radar.exe" - give this single file to the salesmen.
-REM Before building, set DEFAULT_FEED_URL in desktop_app.py to your GitHub Pages address.
+REM Builds "dist\LEDit Radar.exe" - give this single file to the salesmen.
+cd /d "%~dp0"
 python -m pip install --upgrade pyinstaller
-python -m PyInstaller --noconfirm --onefile --windowed --name "LED Radar" desktop_app.py
+python -m PyInstaller --noconfirm --onefile --windowed --name "LEDit Radar" --icon assets\ledit.ico --add-data "assets;assets" desktop_app.py
 echo.
-echo Done: dist\LED Radar.exe
+echo Done: dist\LEDit Radar.exe
 pause

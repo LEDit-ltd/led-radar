@@ -6,3 +6,6 @@ __pycache__/
 competitors.html
 competitors.csv
 diavgeia_orgs_cache.json
+build/
+dist/
+*.spec

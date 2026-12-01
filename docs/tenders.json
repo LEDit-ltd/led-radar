@@ -1,5 +1,485 @@
 {
- "updated": "2026-12-01T12:48:45",
+ "updated": "2026-12-01T14:55:04",
  "count": 0,
- "tenders": []
+ "tenders": [],
+ "recent_days": 90,
+ "recent": [
+  {
+   "id": "ΚΗΜΔΗΣ:26PROC020259394",
+   "source": "ΚΗΜΔΗΣ",
+   "ref": "26PROC020259394",
+   "title": "ΠΡΟΣΚΛ.ΥΠΟΒ.ΠΡΟΣΦΟΡΑΣ Συντήρηση και λειτουργία των ηλεκτρονικών πινακίδων του Δήμου Τανάγρας",
+   "authority": "ΔΗΜΟΣ ΤΑΝΑΓΡΑΣ",
+   "region": "Βοιωτία, ΣΧΗΜΑΤΑΡΙ",
+   "budget": 10050.0,
+   "procedure": "Πρόσκληση / Απευθείας ανάθεση",
+   "url": "https://cerpp.eprocurement.gov.gr/khmdhs-opendata/notice/attachment/26PROC020259394",
+   "deadline": "2026-11-30T15:00:00",
+   "published": "2026-11-23T13:43:24.521000",
+   "score": 80,
+   "reasons": [
+    "οθόνη/πινακίδα LED"
+   ],
+   "first_seen": "2026-12-01T14:55:04"
+  },
+  {
+   "id": "ΚΗΜΔΗΣ:26PROC020283301",
+   "source": "ΚΗΜΔΗΣ",
+   "ref": "26PROC020283301",
+   "title": "Προμήθεια ηλεκτρονικού συστήματος οθόνης Led για την πληροφόρηση επιβατών",
+   "authority": "ΔΗΜΟΤΙΚΟ ΛΙΜΕΝΙΚΟ ΤΑΜΕΙΟ ΤΗΝΟΥ",
+   "region": "ΕΛΛΑΔΑ, ΤΗΝΟΣ",
+   "budget": 23000.0,
+   "procedure": "Πρόσκληση / Απευθείας ανάθεση",
+   "url": "https://cerpp.eprocurement.gov.gr/khmdhs-opendata/notice/attachment/26PROC020283301",
+   "deadline": "2026-11-30T00:00:00",
+   "published": "2026-11-25T15:52:40.904000",
+   "score": 90,
+   "reasons": [
+    "LED",
+    "οθόνη/πινακίδα"
+   ],
+   "first_seen": "2026-12-01T14:55:04"
+  },
+  {
+   "id": "ΚΗΜΔΗΣ:26PROC020245964",
+   "source": "ΚΗΜΔΗΣ",
+   "ref": "26PROC020245964",
+   "title": "ΠΡΟΜΗΘΕΙΑ ΠΙΝΑΚΑ ΑΠΟΤΕΛΕΣΜΑΤΩΝ ΠΟΛΛΑΠΛΩΝ ΑΘΛΗΜΑΤΩΝ ΓΙΑ ΤΟ ΚΛΕΙΣΤΟ ΓΗΠΕΔΟ ΚΟΜΟΤΗΝΗΣ",
+   "authority": "ΔΗΜΟΣ ΚΟΜΟΤΗΝΗΣ",
+   "region": "Ροδόπη, ΚΟΜΟΤΗΝΗ",
+   "budget": 15322.58,
+   "procedure": "Πρόσκληση / Απευθείας ανάθεση",
+   "url": "https://cerpp.eprocurement.gov.gr/khmdhs-opendata/notice/attachment/26PROC020245964",
+   "deadline": "2026-11-27T23:59:00",
+   "published": "2026-11-20T12:56:26.731000",
+   "score": 80,
+   "reasons": [
+    "οθόνη/πινακίδα LED"
+   ],
+   "first_seen": "2026-12-01T14:55:04"
+  },
+  {
+   "id": "ΚΗΜΔΗΣ:26PROC020253282",
+   "source": "ΚΗΜΔΗΣ",
+   "ref": "26PROC020253282",
+   "title": "Δαπάνες Προμηθειών - Υπηρεσιών - Έργων [Πρόσκληση Υποβολής Προσφοράς για Παροχή Υπηρεσιών (LedWall Οθόνη-Κονσόλα Προβολής Video-Ηχητική & Φωνητική Κάλυψη- Παραγωγή Video-Γραφιστικά Οθόνης Υπ΄ Αριθμ.26",
+   "authority": "ΥΠΟΥΡΓΕΙΟ ΕΘΝΙΚΗΣ ΑΜΥΝΑΣ",
+   "region": "Aττική, αχαρναι",
+   "budget": 12500.0,
+   "procedure": "Πρόσκληση / Απευθείας ανάθεση",
+   "url": "https://cerpp.eprocurement.gov.gr/khmdhs-opendata/notice/attachment/26PROC020253282",
+   "deadline": "2026-11-27T14:00:00",
+   "published": "2026-11-23T09:54:18.981000",
+   "score": 80,
+   "reasons": [
+    "οθόνη/πινακίδα LED"
+   ],
+   "first_seen": "2026-12-01T14:55:04"
+  },
+  {
+   "id": "ΚΗΜΔΗΣ:26PROC020130292",
+   "source": "ΚΗΜΔΗΣ",
+   "ref": "26PROC020130292",
+   "title": "Προμήθεια και τοποθέτηση ηλεκτρονικών διαφημιστικών πινακίδων τεχνολογίας LED στο Α.Π.Κ. «Δ. Κραχτίδης»,",
+   "authority": "ΔΗΜΟΣ ΔΡΑΜΑΣ",
+   "region": "Δράμα, ΔΡΑΜΑ",
+   "budget": 29980.0,
+   "procedure": "Πρόσκληση / Απευθείας ανάθεση",
+   "url": "https://cerpp.eprocurement.gov.gr/khmdhs-opendata/notice/attachment/26PROC020130292",
+   "deadline": "2026-11-19T23:59:00",
+   "published": "2026-11-05T12:35:18.764000",
+   "score": 100,
+   "reasons": [
+    "οθόνη/πινακίδα LED"
+   ],
+   "first_seen": "2026-12-01T14:55:04"
+  },
+  {
+   "id": "ΚΗΜΔΗΣ:26PROC020157195",
+   "source": "ΚΗΜΔΗΣ",
+   "ref": "26PROC020157195",
+   "title": "Προμήθεια ηλιακών πινακίδων διάβασης πεζών LED χρήσης ΧΖ Κεντρικού Λιμένα Χίου",
+   "authority": "ΔΗΜΟΤΙΚΟ ΛΙΜΕΝΙΚΟ ΤΑΜΕΙΟ ΧΙΟΥ",
+   "region": "Χίος, ΧΙΟΣ",
+   "budget": 7688.0,
+   "procedure": "Πρόσκληση / Απευθείας ανάθεση",
+   "url": "https://cerpp.eprocurement.gov.gr/khmdhs-opendata/notice/attachment/26PROC020157195",
+   "deadline": "2026-11-17T12:00:00",
+   "published": "2026-11-10T10:32:34.670000",
+   "score": 90,
+   "reasons": [
+    "LED",
+    "οθόνη/πινακίδα"
+   ],
+   "first_seen": "2026-12-01T14:55:04"
+  },
+  {
+   "id": "ΚΗΜΔΗΣ:26PROC020170250",
+   "source": "ΚΗΜΔΗΣ",
+   "ref": "26PROC020170250",
+   "title": "(Πρόσκληση Υποβολής Προσφοράς Υπ’ Αριθμ. 28/2026 για την Προμήθεια Επιτοίχιας Πινακίδας Led)",
+   "authority": "ΥΠΟΥΡΓΕΙΟ ΕΘΝΙΚΗΣ ΑΜΥΝΑΣ",
+   "region": "Δυτική Αττική, ΕΛΕΥΣΙΝΑ",
+   "budget": 2822.58,
+   "procedure": "Πρόσκληση / Απευθείας ανάθεση",
+   "url": "https://cerpp.eprocurement.gov.gr/khmdhs-opendata/notice/attachment/26PROC020170250",
+   "deadline": "2026-11-16T12:00:00",
+   "published": "2026-11-11T12:23:13.906000",
+   "score": 90,
+   "reasons": [
+    "LED",
+    "οθόνη/πινακίδα"
+   ],
+   "first_seen": "2026-12-01T14:55:04"
+  },
+  {
+   "id": "ΚΗΜΔΗΣ:26PROC020142061",
+   "source": "ΚΗΜΔΗΣ",
+   "ref": "26PROC020142061",
+   "title": "Εγκατάσταση ηλεκτρονικών πινακίδων ένδειξης ταχύτητας με ραντάρ στο οδικό δίκτυο της Π.Ε. Δράμας",
+   "authority": "ΠΕΡΙΦΕΡΕΙΑ ΑΝΑΤΟΛΙΚΗΣ ΜΑΚΕΔΟΝΙΑΣ - ΘΡΑΚΗΣ",
+   "region": "ΕΛΛΑΔΑ, ΔΡΑΜΑ",
+   "budget": 24193.54,
+   "procedure": "Πρόσκληση / Απευθείας ανάθεση",
+   "url": "https://cerpp.eprocurement.gov.gr/khmdhs-opendata/notice/attachment/26PROC020142061",
+   "deadline": "2026-11-13T13:00:00",
+   "published": "2026-11-06T14:01:50.321000",
+   "score": 80,
+   "reasons": [
+    "οθόνη/πινακίδα LED"
+   ],
+   "first_seen": "2026-12-01T14:55:04"
+  },
+  {
+   "id": "ΚΗΜΔΗΣ:26PROC020128377",
+   "source": "ΚΗΜΔΗΣ",
+   "ref": "26PROC020128377",
+   "title": "Άλλα Θέματα Συμβάσεων (Πρόσκληση για Υποβολή Προσφορών)",
+   "authority": "ΥΠΟΥΡΓΕΙΟ ΕΘΝΙΚΗΣ ΑΜΥΝΑΣ",
+   "region": "Θεσσαλονίκη, Θεσσαλονίκη",
+   "budget": 13379.7,
+   "procedure": "Πρόσκληση / Απευθείας ανάθεση",
+   "url": "https://cerpp.eprocurement.gov.gr/khmdhs-opendata/notice/attachment/26PROC020128377",
+   "deadline": "2026-11-12T10:00:00",
+   "published": "2026-11-05T11:17:51.548000",
+   "score": 100,
+   "reasons": [
+    "οθόνη/πινακίδα LED"
+   ],
+   "first_seen": "2026-12-01T14:55:04"
+  },
+  {
+   "id": "ΚΗΜΔΗΣ:26PROC020126116",
+   "source": "ΚΗΜΔΗΣ",
+   "ref": "26PROC020126116",
+   "title": "Πρόσκληση υποβολής προσφοράς για την προμήθεια και εγκατάσταση Γιγαντοοθόνης LED (LED Video Wall)",
+   "authority": "ΔΗΜΟΣ ΔΥΤΙΚΗΣ ΑΧΑΙΑΣ",
+   "region": "Αχαΐα, ΚΑΤΩ ΑΧΑΪΑ",
+   "budget": 16128.0,
+   "procedure": "Πρόσκληση / Απευθείας ανάθεση",
+   "url": "https://cerpp.eprocurement.gov.gr/khmdhs-opendata/notice/attachment/26PROC020126116",
+   "deadline": "2026-11-11T15:00:00",
+   "published": "2026-11-05T09:39:15.140000",
+   "score": 100,
+   "reasons": [
+    "οθόνη/πινακίδα LED"
+   ],
+   "first_seen": "2026-12-01T14:55:04"
+  },
+  {
+   "id": "ΚΗΜΔΗΣ:26PROC020143864",
+   "source": "ΚΗΜΔΗΣ",
+   "ref": "26PROC020143864",
+   "title": "Τοποθέτηση και προγραμματισμός οθόνης video wall στη Philoxenia 2026.",
+   "authority": "ΕΠΙΜΕΛΗΤΗΡΙΟ ΠΙΕΡΙΑΣ",
+   "region": "Πιερία, Κατερίνη",
+   "budget": 1129.03,
+   "procedure": "Πρόσκληση / Απευθείας ανάθεση",
+   "url": "https://cerpp.eprocurement.gov.gr/khmdhs-opendata/notice/attachment/26PROC020143864",
+   "deadline": "2026-11-11T15:00:00",
+   "published": "2026-11-06T17:20:11.853000",
+   "score": 80,
+   "reasons": [
+    "οθόνη/πινακίδα LED"
+   ],
+   "first_seen": "2026-12-01T14:55:04"
+  },
+  {
+   "id": "ΚΗΜΔΗΣ:26PROC020136523",
+   "source": "ΚΗΜΔΗΣ",
+   "ref": "26PROC020136523",
+   "title": "Πρόσκληση για Υπηρεσίες Συντήρησης - Τεχνικής Υποστήριξης Ηλεκτρονικών Πινακίδων Ενημέρωσης Δημοτών",
+   "authority": "ΔΗΜΟΣ ΠΑΠΑΓΟΥ - ΧΟΛΑΡΓΟΥ",
+   "region": "Βόρειος Τομέας Αθηνών, ΧΟΛΑΡΓΟΣ",
+   "budget": 6204.0,
+   "procedure": "Πρόσκληση / Απευθείας ανάθεση",
+   "url": "https://cerpp.eprocurement.gov.gr/khmdhs-opendata/notice/attachment/26PROC020136523",
+   "deadline": "2026-11-10T14:00:00",
+   "published": "2026-11-06T09:58:06.193000",
+   "score": 80,
+   "reasons": [
+    "οθόνη/πινακίδα LED"
+   ],
+   "first_seen": "2026-12-01T14:55:04"
+  },
+  {
+   "id": "ΚΗΜΔΗΣ:26PROC020096586",
+   "source": "ΚΗΜΔΗΣ",
+   "ref": "26PROC020096586",
+   "title": "ΠΡΟΣΚΛΗΣΗ ΥΠΟΒΟΛΗΣ ΠΡΟΣΦΟΡΩΝ ΓΙΑ ΑΜΟΙΒΗ ΕΡΓΑΣΙΩΝ ΕΓΚΑΤΑΣΤΑΣΗΣ VIDEO WALL",
+   "authority": "ΥΠΟΥΡΓΕΙΟ ΕΘΝΙΚΗΣ ΑΜΥΝΑΣ",
+   "region": "Κεντρικός Τομέας Αθηνών, ΑΘΗΝΑ",
+   "budget": 624.0,
+   "procedure": "Πρόσκληση / Απευθείας ανάθεση",
+   "url": "https://cerpp.eprocurement.gov.gr/khmdhs-opendata/notice/attachment/26PROC020096586",
+   "deadline": "2026-11-07T00:00:00",
+   "published": "2026-11-02T09:15:11.675000",
+   "score": 80,
+   "reasons": [
+    "οθόνη/πινακίδα LED"
+   ],
+   "first_seen": "2026-12-01T14:55:04"
+  },
+  {
+   "id": "ΚΗΜΔΗΣ:26PROC020096219",
+   "source": "ΚΗΜΔΗΣ",
+   "ref": "26PROC020096219",
+   "title": "ΠΡΟΣΚΛΗΣΗ ΥΠΟΒΟΛΗΣ ΠΡΟΣΦΟΡΩΝ ΓΙΑ ΠΡΟΜΗΘΕΙΩΝ ΥΛΙΚΩΝ ΕΓΚΑΤΑΣΤΑΣΗΣ VIDEO WALL",
+   "authority": "ΥΠΟΥΡΓΕΙΟ ΕΘΝΙΚΗΣ ΑΜΥΝΑΣ",
+   "region": "Κεντρικός Τομέας Αθηνών, ΑΘΗΝΑ",
+   "budget": 9318.4,
+   "procedure": "Πρόσκληση / Απευθείας ανάθεση",
+   "url": "https://cerpp.eprocurement.gov.gr/khmdhs-opendata/notice/attachment/26PROC020096219",
+   "deadline": "2026-11-07T00:00:00",
+   "published": "2026-11-02T08:47:56.851000",
+   "score": 80,
+   "reasons": [
+    "οθόνη/πινακίδα LED"
+   ],
+   "first_seen": "2026-12-01T14:55:04"
+  },
+  {
+   "id": "ΚΗΜΔΗΣ:26PROC020066047",
+   "source": "ΚΗΜΔΗΣ",
+   "ref": "26PROC020066047",
+   "title": "Συντήρηση και τεχνική υποστήριξη ηλεκτρονικών πινακίδων μεταβλητών μηνυμάτων ενημέρωσης – προβολής (matrix)",
+   "authority": "ΔΗΜΟΣ ΝΙΚΑΙΑΣ - ΑΓΙΟΥ Ι. ΡΕΝΤΗ",
+   "region": "Πειραιάς, Νήσοι, ΝΙΚΑΙΑ-ΑΓ.Ι.ΡΕΝΤΗΣ",
+   "budget": 7701.04,
+   "procedure": "Πρόσκληση / Απευθείας ανάθεση",
+   "url": "https://cerpp.eprocurement.gov.gr/khmdhs-opendata/notice/attachment/26PROC020066047",
+   "deadline": "2026-11-03T13:00:00",
+   "published": "2026-10-26T15:05:23.083000",
+   "score": 80,
+   "reasons": [
+    "οθόνη/πινακίδα LED"
+   ],
+   "first_seen": "2026-12-01T14:55:04"
+  },
+  {
+   "id": "ΚΗΜΔΗΣ:26PROC020004113",
+   "source": "ΚΗΜΔΗΣ",
+   "ref": "26PROC020004113",
+   "title": "«ΠΡΟΜΗΘΕΙΑ ΗΛΕΚΤΡΟΝΙΚΗΣ ΠΙΝΑΚΙΔΑΣ ΜΕ ΦΩΤΕΙΝΗ ΕΠΙΓΡΑΦΗ (ΠΟΛΙΤΙΚΗ ΠΡΟΣΤΑΣΙΑ)»",
+   "authority": "ΔΗΜΟΣ ΒΙΑΝΝΟΥ",
+   "region": "ΕΛΛΑΔΑ, ΒΙΑΝΝΟ",
+   "budget": 1612.9,
+   "procedure": "Πρόσκληση / Απευθείας ανάθεση",
+   "url": "https://cerpp.eprocurement.gov.gr/khmdhs-opendata/notice/attachment/26PROC020004113",
+   "deadline": "2026-10-30T23:59:00",
+   "published": "2026-10-16T12:27:20.966000",
+   "score": 80,
+   "reasons": [
+    "οθόνη/πινακίδα LED"
+   ],
+   "first_seen": "2026-12-01T14:55:04"
+  },
+  {
+   "id": "ΚΗΜΔΗΣ:26PROC020016459",
+   "source": "ΚΗΜΔΗΣ",
+   "ref": "26PROC020016459",
+   "title": "«Προμήθεια και εγκατάσταση εσωτερικού LED Wall Display στο Πνευματικό Κέντρο Δήμου Ρήγα Φεραίου»",
+   "authority": "ΔΗΜΟΣ ΡΗΓΑ ΦΕΡΑΙΟΥ",
+   "region": "Μαγνησία, Σποράδες, ΒΕΛΕΣΤΙΝΟ",
+   "budget": 30000.0,
+   "procedure": "Πρόσκληση / Απευθείας ανάθεση",
+   "url": "https://cerpp.eprocurement.gov.gr/khmdhs-opendata/notice/attachment/26PROC020016459",
+   "deadline": "2026-10-26T13:00:00",
+   "published": "2026-10-19T14:19:36.078000",
+   "score": 100,
+   "reasons": [
+    "οθόνη/πινακίδα LED"
+   ],
+   "first_seen": "2026-12-01T14:55:04"
+  },
+  {
+   "id": "ΚΗΜΔΗΣ:26PROC019924623",
+   "source": "ΚΗΜΔΗΣ",
+   "ref": "26PROC019924623",
+   "title": "Πρόσκληση εκδήλωσης ενδιαφέροντος προμήθειας φωτεινών πινακίδων πολιτιστικών χώρων",
+   "authority": "ΔΗΜΟΣ ΑΧΑΡΝΩΝ",
+   "region": "Ανατολική Αττική, ΑΧΑΡΝΑΙ",
+   "budget": 12000.0,
+   "procedure": "Πρόσκληση / Απευθείας ανάθεση",
+   "url": "https://cerpp.eprocurement.gov.gr/khmdhs-opendata/notice/attachment/26PROC019924623",
+   "deadline": "2026-10-16T00:00:00",
+   "published": "2026-10-06T09:04:45.674000",
+   "score": 60,
+   "reasons": [
+    "LED",
+    "οθόνη/πινακίδα",
+    "περιέχει και φωτισμό"
+   ],
+   "first_seen": "2026-12-01T14:55:04"
+  },
+  {
+   "id": "ΚΗΜΔΗΣ:26PROC019895304",
+   "source": "ΚΗΜΔΗΣ",
+   "ref": "26PROC019895304",
+   "title": "EΠΙΣΚΕΥΗ ΕΠΑΝΑΛΕΙΤΟΥΡΓΙΑΣ ΦΩΤΕΙΝΗΣ ΕΠΙΓΡΑΦΗΣ (LED) ΚΕΝΤΡI",
+   "authority": "ΔΗΜΟΣ ΡΑΦΗΝΑΣ - ΠΙΚΕΡΜΙΟΥ",
+   "region": "Ανατολική Αττική, ΡΑΦΗΝΑ",
+   "budget": 3000.0,
+   "procedure": "Πρόσκληση / Απευθείας ανάθεση",
+   "url": "https://cerpp.eprocurement.gov.gr/khmdhs-opendata/notice/attachment/26PROC019895304",
+   "deadline": "2026-10-09T13:00:00",
+   "published": "2026-10-01T11:36:19.979000",
+   "score": 90,
+   "reasons": [
+    "LED",
+    "οθόνη/πινακίδα"
+   ],
+   "first_seen": "2026-12-01T14:55:04"
+  },
+  {
+   "id": "ΚΗΜΔΗΣ:26PROC019866930",
+   "source": "ΚΗΜΔΗΣ",
+   "ref": "26PROC019866930",
+   "title": "Πρόσκληση υποβ προσφ προμήθειας στύλων & σημάτων οδικής ασφάλειας & πινακίδων ρύθμισης κυκλοφορίας &",
+   "authority": "ΔΗΜΟΣ ΠΕΤΡΟΥΠΟΛΗΣ",
+   "region": "Δυτικός Τομέας Αθηνών, ΠΕΤΡΟΥΠΟΛΗ",
+   "budget": 12016.5,
+   "procedure": "Πρόσκληση / Απευθείας ανάθεση",
+   "url": "https://cerpp.eprocurement.gov.gr/khmdhs-opendata/notice/attachment/26PROC019866930",
+   "deadline": "2026-10-05T14:00:00",
+   "published": "2026-09-28T12:53:21.613000",
+   "score": 90,
+   "reasons": [
+    "LED",
+    "οθόνη/πινακίδα"
+   ],
+   "first_seen": "2026-12-01T14:55:04"
+  },
+  {
+   "id": "ΚΗΜΔΗΣ:26PROC019854400",
+   "source": "ΚΗΜΔΗΣ",
+   "ref": "26PROC019854400",
+   "title": "ΠΡΟΣΚΛΗΣΗ ΚΑΤΑΘΕΣΗΣ ΠΡΟΣΦΟΡΑΣ ΓΙΑ ΤΗΝ ΕΝΟΙΚΙΑΣΗ ΟΘΟΝΗΣ LED ΣΤΑ ΠΛΑΙΣΙΑ ΤΗΣ ΕΚΘΕΣΗΣ KAVALAEXPO 2026",
+   "authority": "ΕΠΙΜΕΛΗΤΗΡΙΟ ΚΑΒΑΛΑΣ",
+   "region": "Θάσος, Καβάλα, ΚΑΒΑΛΑ",
+   "budget": 6500.0,
+   "procedure": "Πρόσκληση / Απευθείας ανάθεση",
+   "url": "https://cerpp.eprocurement.gov.gr/khmdhs-opendata/notice/attachment/26PROC019854400",
+   "deadline": "2026-09-30T11:00:00",
+   "published": "2026-09-25T09:28:00.690000",
+   "score": 90,
+   "reasons": [
+    "LED",
+    "οθόνη/πινακίδα"
+   ],
+   "first_seen": "2026-12-01T14:55:04"
+  },
+  {
+   "id": "ΚΗΜΔΗΣ:26PROC019847458",
+   "source": "ΚΗΜΔΗΣ",
+   "ref": "26PROC019847458",
+   "title": "Αμοιβή για Υπηρεσίες τεχνικής υποστήριξης και ενοικίασης video wall με τοποθέτηση και αφαίρεσή τους",
+   "authority": "ΦΑΡΙΣ - ΚΟΙΝΩΦΕΛΗΣ ΕΠΙΧΕΙΡΗΣΗ ΔΗΜΟΥ ΚΑΛΑΜΑΤΑΣ",
+   "region": "Λακωνία, Μεσσηνία, ΚΑΛΑΜΑΤΑ",
+   "budget": 8064.52,
+   "procedure": "Πρόσκληση / Απευθείας ανάθεση",
+   "url": "https://cerpp.eprocurement.gov.gr/khmdhs-opendata/notice/attachment/26PROC019847458",
+   "deadline": "2026-09-29T00:00:00",
+   "published": "2026-09-24T11:07:38.608000",
+   "score": 80,
+   "reasons": [
+    "οθόνη/πινακίδα LED"
+   ],
+   "first_seen": "2026-12-01T14:55:04"
+  },
+  {
+   "id": "ΚΗΜΔΗΣ:26PROC019711787",
+   "source": "ΚΗΜΔΗΣ",
+   "ref": "26PROC019711787",
+   "title": "«Πρόσκληση για Ενημερωτικές οθόνες MATRIX (IT Concept)»",
+   "authority": "ΔΗΜΟΣ ΑΓΙΟΥ ΔΗΜΗΤΡΙΟΥ",
+   "region": "Νότιος Τομέας Αθηνών, ΑΓΙΟΣ ΔΗΜΗΤΡΙΟΣ",
+   "budget": 28830.0,
+   "procedure": "Πρόσκληση / Απευθείας ανάθεση",
+   "url": "https://cerpp.eprocurement.gov.gr/khmdhs-opendata/notice/attachment/26PROC019711787",
+   "deadline": "2026-09-19T00:00:00",
+   "published": "2026-09-02T11:49:31.453000",
+   "score": 100,
+   "reasons": [
+    "οθόνη/πινακίδα LED"
+   ],
+   "first_seen": "2026-12-01T14:55:04"
+  },
+  {
+   "id": "ΚΗΜΔΗΣ:26PROC019730028",
+   "source": "ΚΗΜΔΗΣ",
+   "ref": "26PROC019730028",
+   "title": "ΕΡΓΑΣΙΑ ΕΤΗΣΙΑΣ ΣΥΝΤΗΡΗΣΗΣ ΚΑΙ ΕΠΙΣΚΕΥΗΣ ΜΙΚΡΟΦΩΝΙΚΗΣ ΚΑΙ ΠΙΝΑΚΑ ΑΠΟΤΕΛΕΣΜΑΤΩΝ ΑΙΘΟΥΣΑΣ ΔΗΜΟΤΙΚΟΥ ΣΥ",
+   "authority": "ΔΗΜΟΣ ΚΟΜΟΤΗΝΗΣ",
+   "region": "Ροδόπη, ΚΟΜΟΤΗΝΗ",
+   "budget": 1990.0,
+   "procedure": "Πρόσκληση / Απευθείας ανάθεση",
+   "url": "https://cerpp.eprocurement.gov.gr/khmdhs-opendata/notice/attachment/26PROC019730028",
+   "deadline": "2026-09-11T00:00:00",
+   "published": "2026-09-04T14:05:54.351000",
+   "score": 80,
+   "reasons": [
+    "οθόνη/πινακίδα LED"
+   ],
+   "first_seen": "2026-12-01T14:55:04"
+  },
+  {
+   "id": "ΚΗΜΔΗΣ:26PROC019713834",
+   "source": "ΚΗΜΔΗΣ",
+   "ref": "26PROC019713834",
+   "title": "Video wall στην 90ή ΔΕΘ.",
+   "authority": "ΕΠΙΜΕΛΗΤΗΡΙΟ ΠΙΕΡΙΑΣ",
+   "region": "Πιερία, Κατερίνη",
+   "budget": 1129.03,
+   "procedure": "Πρόσκληση / Απευθείας ανάθεση",
+   "url": "https://cerpp.eprocurement.gov.gr/khmdhs-opendata/notice/attachment/26PROC019713834",
+   "deadline": "2026-09-07T15:00:00",
+   "published": "2026-09-02T13:36:22.623000",
+   "score": 80,
+   "reasons": [
+    "οθόνη/πινακίδα LED"
+   ],
+   "first_seen": "2026-12-01T14:55:04"
+  },
+  {
+   "id": "ΚΗΜΔΗΣ:26PROC019713449",
+   "source": "ΚΗΜΔΗΣ",
+   "ref": "26PROC019713449",
+   "title": "ΣΥΜΜΕΤΟΧΗ ΤΗΣ ΠΕ ΣΕΡΡΩΝ ΣΤΗ ΜΟΥΣΙΚΗ ΠΑΡΑΣΤΑΣΗ \"ΤΡΑΓΟΥΔΑΜΕ ΚΑΒΒΑΔΙΑ 50 ΧΡΟΝΙΑ ΜΕΤΑ\"",
+   "authority": "ΠΕΡΙΦΕΡΕΙΑ ΚΕΝΤΡΙΚΗΣ ΜΑΚΕΔΟΝΙΑΣ",
+   "region": "Σέρρες, ΣΕΡΡΕΣ",
+   "budget": 9169.34,
+   "procedure": "Πρόσκληση / Απευθείας ανάθεση",
+   "url": "https://cerpp.eprocurement.gov.gr/khmdhs-opendata/notice/attachment/26PROC019713449",
+   "deadline": "2026-09-07T11:00:00",
+   "published": "2026-09-02T13:13:36.670000",
+   "score": 70,
+   "reasons": [
+    "οθόνη/πινακίδα LED",
+    "περιέχει και φωτισμό"
+   ],
+   "first_seen": "2026-12-01T14:55:04"
+  }
+ ]
 }

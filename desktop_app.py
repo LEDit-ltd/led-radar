@@ -418,6 +418,13 @@ class App:
             else:
                 lbl.place_forget()
 
+        # Open on the tab that has something to show: recent tenders when nothing is open, and
+        # jump back to "Ανοιχτοί" as soon as an open tender appears.
+        has_open = bool(self.open_items)
+        if has_open != getattr(self, "_had_open", None):
+            self.nb.select(0 if has_open or not self.recent_items else 1)
+            self._had_open = has_open
+
         upd = parse_dt(self.updated)
         self.status.configure(text=f"Τελευταίος έλεγχος: {upd.strftime('%d/%m %H:%M') if upd else '—'}")
 

@@ -228,43 +228,48 @@ def run(since: date, min_score: int, out_dir: Path | None = None) -> Path:
 
 
 PAGE_TEMPLATE = r"""<!doctype html><html lang="el"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>LED Display Competitors</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>LEDit Radar · Ανταγωνιστές</title>
 <style>
-:root{color-scheme:light;--bg:#f7f7f5;--surface-1:#ffffff;--text-primary:#191919;--text-secondary:#666666;
---line:#e6e6e3;--grid:#ececea;--series-1:#257de0;--series-1-hover:#1b63b5;--sel:#eef4fc}
-@media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"])){color-scheme:dark;--bg:#111111;
---surface-1:#191919;--text-primary:#efefef;--text-secondary:#9c9c9c;--line:#2e2e2e;--grid:#262626;
---series-1:#338ced;--series-1-hover:#5ea6f2;--sel:#1b2633}}
-:root[data-theme="dark"]{color-scheme:dark;--bg:#111111;--surface-1:#191919;--text-primary:#efefef;
---text-secondary:#9c9c9c;--line:#2e2e2e;--grid:#262626;--series-1:#338ced;--series-1-hover:#5ea6f2;--sel:#1b2633}
+:root{color-scheme:dark;--bg:#000000;--surface-1:#0e0e0e;--raised:#1a1a1a;--text-primary:#f2f2f2;--text-secondary:#9a9a9a;
+--line:#2a2a2a;--grid:#1f1f1f;--accent:#2e5090;--on-accent:#ffffff;--focus:#4a74c9;
+--series-1:#4a74c9;--series-1-hover:#8fb0ee;--sel:#12264a}
+@media (prefers-color-scheme:light){:root:where(:not([data-theme="dark"])){color-scheme:light;--bg:#f7f7f5;
+--surface-1:#ffffff;--raised:#f0f0ee;--text-primary:#191919;--text-secondary:#5f5f5f;--line:#e2e2df;--grid:#ececea;
+--focus:#2e5090;--series-1:#2e5090;--series-1-hover:#4a74c9;--sel:#e8eefa}}
+:root[data-theme="light"]{color-scheme:light;--bg:#f7f7f5;--surface-1:#ffffff;--raised:#f0f0ee;--text-primary:#191919;
+--text-secondary:#5f5f5f;--line:#e2e2df;--grid:#ececea;--focus:#2e5090;--series-1:#2e5090;--series-1-hover:#4a74c9;--sel:#e8eefa}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text-primary);font:14px/1.45 system-ui,"Segoe UI",sans-serif}
+body{margin:0;background:var(--bg);color:var(--text-primary);font:14px/1.5 "Segoe UI",system-ui,sans-serif}
 main{max-width:1200px;margin:0 auto;padding:24px 16px 48px}
-h1{font-size:22px;margin:0 0 4px}.sub{color:var(--text-secondary);margin:0 0 18px}
-.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:18px}
-.tile{background:var(--surface-1);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+h1{font-size:24px;line-height:1.3;letter-spacing:-.01em;margin:0 0 4px}.sub{color:var(--text-secondary);margin:0 0 16px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px}
+.tile{background:var(--raised);border:1px solid var(--line);padding:12px 16px}
 .tile b{display:block;font-size:24px;font-variant-numeric:tabular-nums}.tile span{color:var(--text-secondary);font-size:12px}
-.card{background:var(--surface-1);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:18px}
+.card{background:var(--surface-1);border:1px solid var(--line);padding:16px;margin-bottom:16px}
 .controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
-.controls h2{font-size:15px;margin:0 auto 0 0}
-.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.controls h2{font-size:16px;line-height:1.3;margin:0 auto 0 0}
+.seg{display:inline-flex;border:1px solid var(--line);overflow:hidden}
 .seg button{background:transparent;color:var(--text-primary);border:0;padding:6px 12px;font:inherit;cursor:pointer}
-.seg button[aria-pressed="true"]{background:var(--series-1);color:#fff}
-select,input{background:var(--surface-1);color:var(--text-primary);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font:inherit}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent)}
+select,input{background:var(--raised);color:var(--text-primary);border:1px solid var(--line);padding:8px 12px;font:inherit}
 #chart{width:100%;overflow:hidden}
 svg text{fill:var(--text-secondary);font-size:12px}svg .name{fill:var(--text-primary)}
 .bar{fill:var(--series-1)}.row:hover .bar,.row.sel .bar{fill:var(--series-1-hover)}
 .row{cursor:pointer}.row.sel .hit{fill:var(--sel)}.hit{fill:transparent}
 #tip{position:fixed;pointer-events:none;background:var(--surface-1);color:var(--text-primary);border:1px solid var(--line);
-border-radius:8px;padding:8px 10px;font-size:12px;box-shadow:0 4px 14px rgba(0,0,0,.15);display:none;max-width:320px;z-index:9}
+padding:8px 12px;font-size:12px;box-shadow:0 4px 16px rgba(0,0,0,.35);display:none;max-width:320px;z-index:9}
 #tip b{font-size:13px}#tip .k{color:var(--text-secondary)}
 .wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;min-width:760px}
 th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
-th{font-size:12px;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.03em;cursor:pointer;user-select:none}
+th{font-size:12px;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.05em}
+th button{all:unset;cursor:pointer;display:inline-flex;gap:4px;align-items:center}th button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+th[aria-sort="ascending"] button::after{content:"▲";font-size:10px}th[aria-sort="descending"] button::after{content:"▼";font-size:10px}
 td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 tbody tr.c{cursor:pointer}tbody tr.c:hover,tbody tr.c.sel{background:var(--sel)}
-.muted{color:var(--text-secondary);font-size:12px}a{color:var(--series-1)}
-#detail h3{margin:0 0 4px;font-size:16px}#detail ul{list-style:none;margin:10px 0 0;padding:0}
+.muted{color:var(--text-secondary);font-size:12px}a{color:var(--series-1-hover)}
+#detail h3{margin:0 0 4px;font-size:16px}#detail ul{list-style:none;margin:12px 0 0;padding:0}
 #detail li{padding:8px 0;border-top:1px solid var(--line)}
 .note{color:var(--text-secondary);font-size:12px;margin-top:8px}
 </style></head><body><main>
@@ -279,7 +284,7 @@ tbody tr.c{cursor:pointer}tbody tr.c:hover,tbody tr.c.sel{background:var(--sel)}
 <div class="card">
 <div class="controls"><h2 id="ctitle">Top εταιρείες</h2>
 <div class="seg" role="group" aria-label="Μέτρο">
-<button data-m="total" aria-pressed="true">Αξία €</button><button data-m="jobs" aria-pressed="false">Πλήθος δουλειών</button></div>
+<button type="button" data-m="total" aria-pressed="true">Αξία €</button><button type="button" data-m="jobs" aria-pressed="false">Πλήθος δουλειών</button></div>
 <select id="topn" aria-label="Πόσες"><option>10</option><option selected>20</option><option>30</option></select>
 </div>
 <div id="chart"></div>
@@ -288,10 +293,10 @@ tbody tr.c{cursor:pointer}tbody tr.c:hover,tbody tr.c.sel{background:var(--sel)}
 </div>
 <div class="card" id="detail" hidden></div>
 <div class="card">
-<div class="controls"><h2>Όλες οι εταιρείες</h2><input id="q" placeholder="Αναζήτηση εταιρείας / ΑΦΜ / φορέα"></div>
-<div class="wrap"><table><thead><tr><th data-k="name">Εταιρεία</th><th data-k="afm">ΑΦΜ</th>
-<th data-k="jobs" class="n">Δουλειές</th><th data-k="total" class="n">Αξία €</th><th data-k="buyers" class="n">Φορείς</th>
-<th data-k="last">Τελευταία</th><th>Κύριοι πελάτες</th></tr></thead><tbody id="tb"></tbody></table></div>
+<div class="controls"><h2>Όλες οι εταιρείες</h2><label for="q" class="sr-only">Αναζήτηση εταιρείας</label><input id="q" type="search" placeholder="Αναζήτηση εταιρείας / ΑΦΜ / φορέα"></div>
+<div class="wrap"><table><thead><tr><th data-k="name" aria-sort="none"><button type="button">Εταιρεία</button></th><th data-k="afm" aria-sort="none"><button type="button">ΑΦΜ</button></th>
+<th data-k="jobs" class="n" aria-sort="none"><button type="button">Δουλειές</button></th><th data-k="total" class="n" aria-sort="descending"><button type="button">Αξία €</button></th><th data-k="buyers" class="n" aria-sort="none"><button type="button">Φορείς</button></th>
+<th data-k="last" aria-sort="none"><button type="button">Τελευταία</button></th><th>Κύριοι πελάτες</th></tr></thead><tbody id="tb"></tbody></table></div>
 </div>
 <div id="tip"></div>
 </main><script>
@@ -336,20 +341,23 @@ function drawChart(){
 function select(key,scroll){sel=key;const r=DATA.find(d=>(d.afm||d.name)===key);const d=document.getElementById('detail');
   d.hidden=false;d.innerHTML=`<h3>${esc(r.name)}</h3><div class="muted">ΑΦΜ ${esc(r.afm||'—')} · ${r.jobs} δουλειές · ${eur(r.total)} · ${r.buyers} φορείς</div><ul>`+
    r.items.map(i=>`<li><a href="${esc(i.url)}" target="_blank" rel="noopener">${esc(i.subject)}</a><div class="muted">${fdate(i.date)} · ${esc(i.org)} · ${esc(i.type)} · ${eur(i.amount)}</div></li>`).join('')+'</ul>';
-  drawChart();drawTable();if(scroll)d.scrollIntoView({behavior:'smooth',block:'nearest'})}
+  drawChart();drawTable();if(scroll)d.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'nearest'})}
 
 function drawTable(){const q=document.getElementById('q').value.toLowerCase();
   const rows=DATA.filter(r=>!q||(r.name+' '+r.afm+' '+r.topBuyers.join(' ')).toLowerCase().includes(q))
    .sort((a,b)=>{let x=a[sortK],y=b[sortK];if(typeof x==='string')return x.localeCompare(y,'el')*(sortAsc?1:-1);return(x-y)*(sortAsc?1:-1)});
-  document.getElementById('tb').innerHTML=rows.map(r=>{const k=r.afm||r.name;return `<tr class="c${sel===k?' sel':''}" data-key="${esc(k)}"><td>${esc(r.name)}</td><td>${esc(r.afm)}</td>`+
+  document.getElementById('tb').innerHTML=rows.map(r=>{const k=r.afm||r.name;return `<tr class="c${sel===k?' sel':''}" data-key="${esc(k)}" tabindex="0"><td>${esc(r.name)}</td><td>${esc(r.afm)}</td>`+
    `<td class="n">${r.jobs}</td><td class="n">${eur(r.total)}</td><td class="n">${r.buyers}</td><td>${fdate(r.last)}</td><td class="muted">${esc(r.topBuyers.join(' · '))}</td></tr>`}).join('');
-  document.querySelectorAll('#tb tr').forEach(tr=>tr.onclick=()=>select(tr.dataset.key,true))}
+  document.querySelectorAll('#tb tr').forEach(tr=>{tr.onclick=()=>select(tr.dataset.key,true);
+    tr.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();select(tr.dataset.key,true)}}})}
 
 document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{metric=b.dataset.m;
   document.querySelectorAll('.seg button').forEach(o=>o.setAttribute('aria-pressed',o===b));drawChart()});
 document.getElementById('topn').onchange=drawChart;
 document.getElementById('q').oninput=drawTable;
-document.querySelectorAll('th[data-k]').forEach(th=>th.onclick=()=>{const k=th.dataset.k;sortAsc=sortK===k?!sortAsc:(k==='name'||k==='afm');sortK=k;drawTable()});
+const ths=[...document.querySelectorAll('th[data-k]')];
+ths.forEach(th=>th.querySelector('button').onclick=()=>{const k=th.dataset.k;sortAsc=sortK===k?!sortAsc:(k==='name'||k==='afm');sortK=k;
+  ths.forEach(o=>o.setAttribute('aria-sort',o===th?(sortAsc?'ascending':'descending'):'none'));drawTable()});
 addEventListener('resize',()=>{clearTimeout(window._r);window._r=setTimeout(drawChart,120)});
 drawChart();drawTable();
 </script></body></html>"""

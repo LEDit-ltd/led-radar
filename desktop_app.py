@@ -50,11 +50,21 @@ RAISED = "#1a1a1a"
 LINE = "#2a2a2a"
 TEXT = "#f2f2f2"
 MUTED = "#9a9a9a"
-BLUE = "#2e5090"
+BLUE = "#2e5090"        # logo blue: filled buttons/tabs/selection (white text on it = 7.4:1)
 BLUE_HI = "#4a74c9"
+ON_ACCENT = "#ffffff"   # text on BLUE
 NEW_BG = "#12264a"
 RED = "#ff6b6b"
+# Chart marks - every state stays >= 3:1 against PANEL (WCAG non-text contrast)
+BAR = "#4a74c9"         # 4.27:1
+BAR_DIM = "#3f62a6"     # 3.23:1 (other companies while one is selected)
+BAR_SEL = "#8fb0ee"     # selected / hovered column
+BAR_HOVER = "#b9cff5"   # hovered job segment
 FONT = "Segoe UI"
+# Type scale (pt): caption 9 · body 10 · section 12 · tile 14 · title 18 · splash 34
+FS_CAPTION, FS_BODY, FS_SECTION, FS_TILE, FS_TITLE, FS_SPLASH = 9, 10, 12, 14, 18, 34
+# Spacing scale (px): 4 · 8 · 12 · 16 · 24 · 48
+SP1, SP2, SP3, SP4, SP6, SP12 = 4, 8, 12, 16, 24, 48
 
 
 # ------------------------------------------------------------------ storage / feed
@@ -179,7 +189,7 @@ class App:
         root.title(APP_NAME)
         root.configure(background=BG)
         # Column widths measured with the real fonts, so they fit at any Windows display scaling.
-        body, bold = tkfont.Font(family=FONT, size=10), tkfont.Font(family=FONT, size=10, weight="bold")
+        body, bold = tkfont.Font(family=FONT, size=FS_BODY), tkfont.Font(family=FONT, size=FS_BODY, weight="bold")
         pad = body.measure("00")
         samples = {"new": "ΝΕΟ", "deadline": "30/11/2026 23:59", "days": "έληξε", "title": "x" * 38,
                    "authority": "x" * 22, "region": "Κεντρικός Τομέας Αθηνών", "budget": "1.234.567 €",
@@ -212,48 +222,48 @@ class App:
         s = ttk.Style(self.root)
         s.theme_use("clam")
         s.configure(".", background=BG, foreground=TEXT, fieldbackground=PANEL, bordercolor=LINE,
-                    lightcolor=LINE, darkcolor=LINE, troughcolor=PANEL, focuscolor=BLUE, font=(FONT, 10))
+                    lightcolor=LINE, darkcolor=LINE, troughcolor=PANEL, focuscolor=BLUE_HI, font=(FONT, FS_BODY))
         s.configure("TFrame", background=BG)
         s.configure("TLabel", background=BG, foreground=TEXT)
         s.configure("Muted.TLabel", background=BG, foreground=MUTED)
-        s.configure("Radar.TLabel", background=BG, foreground=TEXT, font=(FONT, 18, "bold"))
-        s.configure("Empty.TLabel", background=PANEL, foreground=MUTED, font=(FONT, 12))
-        s.configure("TButton", background=RAISED, foreground=TEXT, bordercolor=LINE, padding=(12, 6))
+        s.configure("Radar.TLabel", background=BG, foreground=TEXT, font=(FONT, FS_TITLE, "bold"))
+        s.configure("Empty.TLabel", background=PANEL, foreground=MUTED, font=(FONT, FS_SECTION))
+        s.configure("TButton", background=RAISED, foreground=TEXT, bordercolor=LINE, padding=(SP3, SP2))
         s.map("TButton", background=[("active", BLUE), ("pressed", BLUE_HI)])
-        s.configure("Accent.TButton", background=BLUE, foreground="#ffffff", bordercolor=BLUE)
+        s.configure("Accent.TButton", background=BLUE, foreground=ON_ACCENT, bordercolor=BLUE)
         s.map("Accent.TButton", background=[("active", BLUE_HI)])
         s.configure("TEntry", fieldbackground=RAISED, foreground=TEXT, insertcolor=TEXT, bordercolor=LINE, padding=5)
         s.configure("TCheckbutton", background=BG, foreground=TEXT, indicatorbackground=RAISED,
                     indicatorforeground=TEXT)
         s.map("TCheckbutton", background=[("active", BG)], indicatorbackground=[("selected", BLUE)])
         s.configure("TNotebook", background=BG, borderwidth=0, tabmargins=(0, 4, 0, 0))
-        s.configure("TNotebook.Tab", background=RAISED, foreground=MUTED, padding=(16, 7), bordercolor=LINE,
-                    font=(FONT, 10, "bold"))
-        s.map("TNotebook.Tab", background=[("selected", BLUE)], foreground=[("selected", "#ffffff")])
+        s.configure("TNotebook.Tab", background=RAISED, foreground=MUTED, padding=(SP4, SP2), bordercolor=LINE,
+                    font=(FONT, FS_BODY, "bold"))
+        s.map("TNotebook.Tab", background=[("selected", BLUE)], foreground=[("selected", ON_ACCENT)])
         s.configure("Treeview", background=PANEL, fieldbackground=PANEL, foreground=TEXT,
                     rowheight=self.row_height,
-                    bordercolor=LINE, font=(FONT, 10))
-        s.map("Treeview", background=[("selected", BLUE)], foreground=[("selected", "#ffffff")])
+                    bordercolor=LINE, font=(FONT, FS_BODY))
+        s.map("Treeview", background=[("selected", BLUE)], foreground=[("selected", ON_ACCENT)])
         s.configure("Treeview.Heading", background=RAISED, foreground=MUTED, bordercolor=LINE, relief="flat",
-                    font=(FONT, 10, "bold"), padding=(6, 6))
+                    font=(FONT, FS_BODY, "bold"), padding=(SP2, SP2))
         s.map("Treeview.Heading", background=[("active", LINE)])
         s.configure("Vertical.TScrollbar", background=RAISED, troughcolor=PANEL, bordercolor=PANEL,
                     arrowcolor=MUTED)
 
     # -- layout --------------------------------------------------------------
     def _build(self) -> None:
-        top = ttk.Frame(self.root, padding=(16, 14, 16, 8))
+        top = ttk.Frame(self.root, padding=(SP4, SP3, SP4, SP2))
         top.pack(fill="x")
         if self.images["header"]:
             ttk.Label(top, image=self.images["header"]).pack(side="left")
-            ttk.Label(top, text="Radar", style="Radar.TLabel").pack(side="left", padx=(10, 0))
+            ttk.Label(top, text="Radar", style="Radar.TLabel").pack(side="left", padx=(SP3, 0))
         else:
             ttk.Label(top, text=APP_NAME, style="Radar.TLabel").pack(side="left")
         self.subtitle = ttk.Label(top, text="", style="Muted.TLabel")
-        self.subtitle.pack(side="left", pady=(6, 0))
+        self.subtitle.pack(side="left", pady=(SP2, 0))
         ttk.Button(top, text="⚙", width=3, command=self.settings).pack(side="right")
         self.mark_btn = ttk.Button(top, text="Όλα διαβάστηκαν", command=self.mark_all_seen)
-        self.mark_btn.pack(side="right", padx=6)
+        self.mark_btn.pack(side="right", padx=SP2)
         self.refresh_btn = ttk.Button(top, text="⟳  Ανανέωση", style="Accent.TButton", command=self.refresh_all)
         self.refresh_btn.pack(side="right")
 
@@ -268,36 +278,40 @@ class App:
         self.nav: dict[str, tk.Frame] = {}
         for key, title, sub in (("tenders", "Διαγωνισμοί", "Ανοιχτοί & πρόσφατοι"),
                                 ("competitors", "Ανταγωνιστές", "Ποιος πήρε κάθε δουλειά")):
-            item = tk.Frame(side, background=PANEL, cursor="hand2")
-            item.pack(fill="x", pady=(10 if key == "tenders" else 2, 0))
-            bar_ = tk.Frame(item, background=PANEL, width=4)
+            # Keyboard-reachable nav item: Tab focuses it (blue focus ring), Enter/Space opens it.
+            item = tk.Frame(side, background=PANEL, cursor="hand2", takefocus=1, highlightthickness=2,
+                            highlightbackground=PANEL, highlightcolor=BLUE_HI)
+            item.pack(fill="x", pady=(SP3 if key == "tenders" else SP1, 0))
+            bar_ = tk.Frame(item, background=PANEL, width=SP1)
             bar_.pack(side="left", fill="y")
             txt = tk.Frame(item, background=PANEL)
-            txt.pack(side="left", fill="x", padx=(14, 22), pady=10)
-            t1 = tk.Label(txt, text=title, font=(FONT, 11, "bold"), fg=TEXT, bg=PANEL, anchor="w")
+            txt.pack(side="left", fill="x", padx=(SP3, SP6), pady=SP2)
+            t1 = tk.Label(txt, text=title, font=(FONT, FS_SECTION, "bold"), fg=TEXT, bg=PANEL, anchor="w")
             t1.pack(fill="x")
-            t2 = tk.Label(txt, text=sub, font=(FONT, 9), fg=MUTED, bg=PANEL, anchor="w")
+            t2 = tk.Label(txt, text=sub, font=(FONT, FS_CAPTION), fg=MUTED, bg=PANEL, anchor="w")
             t2.pack(fill="x")
             for w in (item, txt, t1, t2, bar_):
                 w.bind("<Button-1>", lambda e, k=key: self.show_view(k))
+            item.bind("<Return>", lambda e, k=key: self.show_view(k))
+            item.bind("<space>", lambda e, k=key: self.show_view(k))
             item.parts = (item, txt, t1, t2, bar_)
             self.nav[key] = item
-        tk.Label(side, text="Πηγές: ΚΗΜΔΗΣ · TED · Διαύγεια", font=(FONT, 8), fg=MUTED, bg=PANEL,
-                 wraplength=170, justify="left").pack(side="bottom", anchor="w", padx=16, pady=12)
+        tk.Label(side, text="Πηγές: ΚΗΜΔΗΣ · TED · Διαύγεια", font=(FONT, FS_CAPTION), fg=MUTED, bg=PANEL,
+                 wraplength=170, justify="left").pack(side="bottom", anchor="w", padx=SP4, pady=SP3)
 
-        bar = ttk.Frame(self.tenders_view, padding=(16, 0, 16, 8))
+        bar = ttk.Frame(self.tenders_view, padding=(SP4, 0, SP4, SP2))
         bar.pack(fill="x")
         ttk.Label(bar, text="Αναζήτηση").pack(side="left")
         self.q = tk.StringVar()
         self.q.trace_add("write", lambda *_: self.render())
-        ttk.Entry(bar, textvariable=self.q, width=42).pack(side="left", padx=(8, 16))
+        ttk.Entry(bar, textvariable=self.q, width=42).pack(side="left", padx=(SP2, SP4))
         self.only_new = tk.BooleanVar(value=False)
         ttk.Checkbutton(bar, text="Μόνο νέα", variable=self.only_new, command=self.render).pack(side="left")
         self.status = ttk.Label(bar, text="Φόρτωση…", style="Muted.TLabel")
         self.status.pack(side="right")
 
         self.nb = ttk.Notebook(self.tenders_view)
-        self.nb.pack(fill="both", expand=True, padx=16)
+        self.nb.pack(fill="both", expand=True, padx=SP4)
         self.trees: dict[str, ttk.Treeview] = {}
         self.empty: dict[str, ttk.Label] = {}
         for key in ("open", "recent"):
@@ -315,7 +329,7 @@ class App:
             tree.configure(yscrollcommand=vs.set)
             tree.pack(side="left", fill="both", expand=True)
             vs.pack(side="right", fill="y")
-            tree.tag_configure("new", background=NEW_BG, foreground="#ffffff", font=(FONT, 10, "bold"))
+            tree.tag_configure("new", background=NEW_BG, foreground=ON_ACCENT, font=(FONT, FS_BODY, "bold"))
             tree.tag_configure("urgent", foreground=RED)
             tree.tag_configure("closed", foreground=MUTED)
             tree.bind("<Double-1>", lambda e: self.open_selected())
@@ -325,17 +339,17 @@ class App:
             self.empty[key] = ttk.Label(frame, style="Empty.TLabel", anchor="center", justify="center")
         self.nb.bind("<<NotebookTabChanged>>", lambda e: self.show_detail())
 
-        det = ttk.Frame(self.tenders_view, padding=(16, 10, 16, 14))
+        det = ttk.Frame(self.tenders_view, padding=(SP4, SP2, SP4, SP3))
         det.pack(fill="x")
-        self.detail = tk.Text(det, height=4, wrap="word", font=(FONT, 10), relief="flat", background=PANEL,
+        self.detail = tk.Text(det, height=4, wrap="word", font=(FONT, FS_BODY), relief="flat", background=PANEL,
                               foreground=TEXT, insertbackground=TEXT, highlightthickness=1,
-                              highlightbackground=LINE, padx=10, pady=8)
+                              highlightbackground=LINE, padx=SP3, pady=SP2)
         self.detail.pack(side="left", fill="x", expand=True)
         self.detail.configure(state="disabled")
         btns = ttk.Frame(det)
-        btns.pack(side="right", padx=(12, 0))
+        btns.pack(side="right", padx=(SP3, 0))
         ttk.Button(btns, text="Άνοιγμα διακήρυξης", style="Accent.TButton", command=self.open_selected).pack(fill="x")
-        ttk.Button(btns, text="Αντιγραφή link", command=self.copy_link).pack(fill="x", pady=6)
+        ttk.Button(btns, text="Αντιγραφή link", command=self.copy_link).pack(fill="x", pady=SP2)
         self.show_view("tenders")
 
     def show_view(self, key: str) -> None:
@@ -344,12 +358,13 @@ class App:
             on = k == key
             for w in item.parts:
                 w.configure(background=RAISED if on else PANEL)
+            item.configure(highlightbackground=RAISED if on else PANEL)
             item.parts[-1].configure(background=BLUE if on else PANEL)  # left accent bar
         if key == "tenders":
             self.comp_view.pack_forget()
             self.tenders_view.pack(fill="both", expand=True)
             self.subtitle.configure(text="   Διαγωνισμοί δημοσίου για οθόνες LED")
-            self.mark_btn.pack(side="right", padx=6, before=self.refresh_btn)
+            self.mark_btn.pack(side="right", padx=SP2, before=self.refresh_btn)
         else:
             self.tenders_view.pack_forget()
             self.comp_view.pack(fill="both", expand=True)
@@ -574,42 +589,42 @@ class CompetitorsView(ttk.Frame):
         self.cols: list = []
         self.segs: list = []
         self._mx = self._my = 0
-        self.body = tkfont.Font(family=FONT, size=10)
-        self.bold = tkfont.Font(family=FONT, size=10, weight="bold")
+        self.body = tkfont.Font(family=FONT, size=FS_BODY)
+        self.bold = tkfont.Font(family=FONT, size=FS_BODY, weight="bold")
         self._build()
 
     # -- layout ----------------------------------------------------------------
     def _build(self) -> None:
-        tiles = ttk.Frame(self, padding=(16, 0, 16, 10))
+        tiles = ttk.Frame(self, padding=(SP4, 0, SP4, SP3))
         tiles.pack(fill="x")
         self.tile_vals = {}
         for key, label in (("companies", "εταιρείες"), ("jobs", "δουλειές (αναθέσεις)"),
                            ("total", "συνολική αξία, χωρίς ΦΠΑ")):
             t = tk.Frame(tiles, background=RAISED, highlightthickness=1, highlightbackground=LINE)
-            t.pack(side="left", padx=(0, 10), ipadx=8, ipady=0)
-            v = tk.Label(t, text="—", font=(FONT, 14, "bold"), fg=TEXT, bg=RAISED, anchor="w")
-            v.pack(fill="x", padx=10, pady=(4, 0))
-            tk.Label(t, text=label, font=(FONT, 9), fg=MUTED, bg=RAISED, anchor="w").pack(fill="x", padx=10, pady=(0, 4))
+            t.pack(side="left", padx=(0, SP3), ipadx=SP2, ipady=0)
+            v = tk.Label(t, text="—", font=(FONT, FS_TILE, "bold"), fg=TEXT, bg=RAISED, anchor="w")
+            v.pack(fill="x", padx=SP2, pady=(SP1, 0))
+            tk.Label(t, text=label, font=(FONT, FS_CAPTION), fg=MUTED, bg=RAISED, anchor="w").pack(fill="x", padx=SP2, pady=(0, SP1))
             self.tile_vals[key] = v
         self.status = ttk.Label(tiles, text="", style="Muted.TLabel", justify="right")
         self.status.pack(side="right", anchor="s")
 
-        ctl = ttk.Frame(self, padding=(16, 0, 16, 8))
+        ctl = ttk.Frame(self, padding=(SP4, 0, SP4, SP2))
         ctl.pack(fill="x")
         ttk.Label(ctl, text="Γράφημα:").pack(side="left")
         self.m_buttons = {}
         for key, label in (("total", "Αξία €"), ("jobs", "Πλήθος δουλειών")):
             b = ttk.Button(ctl, text=label, command=lambda k=key: self.set_metric(k))
-            b.pack(side="left", padx=(6, 0))
+            b.pack(side="left", padx=(SP2, 0))
             self.m_buttons[key] = b
-        ttk.Label(ctl, text="Αναζήτηση").pack(side="left", padx=(24, 0))
+        ttk.Label(ctl, text="Αναζήτηση").pack(side="left", padx=(SP6, 0))
         self.q = tk.StringVar()
         self.q.trace_add("write", lambda *_: self.fill_jobs())
-        ttk.Entry(ctl, textvariable=self.q, width=34).pack(side="left", padx=8)
+        ttk.Entry(ctl, textvariable=self.q, width=34).pack(side="left", padx=SP2)
         self.clear_btn = ttk.Button(ctl, text="✕  Όλες οι εταιρείες", command=lambda: self.select(None))
 
         panes = ttk.Panedwindow(self, orient="vertical")
-        panes.pack(fill="both", expand=True, padx=16, pady=(0, 14))
+        panes.pack(fill="both", expand=True, padx=SP4, pady=(0, SP3))
         self.panes = panes
         self._sash_set = False
 
@@ -621,21 +636,21 @@ class CompetitorsView(ttk.Frame):
         panes.bind("<Configure>", place_sash, add="+")
 
         left = tk.Frame(panes, background=PANEL, highlightthickness=1, highlightbackground=LINE)
-        self.chart_title = tk.Label(left, text="", font=(FONT, 11, "bold"), fg=TEXT, bg=PANEL, anchor="w")
-        self.chart_title.pack(fill="x", padx=14, pady=(10, 0))
+        self.chart_title = tk.Label(left, text="", font=(FONT, FS_SECTION, "bold"), fg=TEXT, bg=PANEL, anchor="w")
+        self.chart_title.pack(fill="x", padx=SP3, pady=(SP2, 0))
         tk.Label(left, text="Στήλη = εταιρεία · κάθε κομμάτι = μία δουλειά και τα χρήματά της · πάνω: το σύνολο · "
                             "ποντίκι πάνω σε κομμάτι = η δουλειά · κλικ σε στήλη = όλες οι δουλειές της από κάτω",
-                 font=(FONT, 9), fg=MUTED, bg=PANEL, anchor="w", justify="left", wraplength=1400).pack(fill="x", padx=14)
+                 font=(FONT, FS_CAPTION), fg=MUTED, bg=PANEL, anchor="w", justify="left", wraplength=1400).pack(fill="x", padx=SP3)
         self.canvas = tk.Canvas(left, background=PANEL, highlightthickness=0, cursor="hand2")
-        self.canvas.pack(fill="both", expand=True, padx=6, pady=6)
+        self.canvas.pack(fill="both", expand=True, padx=SP2, pady=SP2)
         self.canvas.bind("<Configure>", lambda e: self.draw())
         self.canvas.bind("<Motion>", self.on_motion)
         self.canvas.bind("<Leave>", lambda e: self.set_hover(None))
         self.canvas.bind("<Button-1>", self.on_click)
 
         right = ttk.Frame(panes)
-        self.jobs_title = ttk.Label(right, text="", font=(FONT, 11, "bold"))
-        self.jobs_title.pack(fill="x", pady=(10, 6))
+        self.jobs_title = ttk.Label(right, text="", font=(FONT, FS_SECTION, "bold"))
+        self.jobs_title.pack(fill="x", pady=(SP3, SP2))
         tf = ttk.Frame(right)
         tf.pack(fill="both", expand=True)
         self.tree = ttk.Treeview(tf, columns=[c[0] for c in JOB_COLUMNS], show="headings", selectmode="browse")
@@ -652,9 +667,9 @@ class CompetitorsView(ttk.Frame):
         self.tree.bind("<Double-1>", lambda e: self.open_job())
         self.tree.bind("<Return>", lambda e: self.open_job())
         self.tree.bind("<<TreeviewSelect>>", lambda e: self.show_job())
-        self.job_detail = tk.Label(right, text="Διπλό κλικ σε δουλειά → η απόφαση στη Διαύγεια", font=(FONT, 9),
+        self.job_detail = tk.Label(right, text="Διπλό κλικ σε δουλειά → η απόφαση στη Διαύγεια", font=(FONT, FS_CAPTION),
                                    fg=MUTED, bg=BG, anchor="w", justify="left", wraplength=900)
-        self.job_detail.pack(fill="x", pady=(6, 0))
+        self.job_detail.pack(fill="x", pady=(SP2, 0))
         self.job_sort = ("date", True)
 
         panes.add(left, weight=3)
@@ -736,8 +751,10 @@ class CompetitorsView(ttk.Frame):
         name_drop = int(max(self.body.measure(n) for n in names) * 0.5) + lh  # 30° labels
         left = self.body.measure("12,5M €") + 14
         top, bottom = lh * 1.6, H - min(name_drop + 8, int(H * 0.32))
-        slot = (W - 12 - left) / len(comps)
-        left = max(left, int(self.body.measure(names[0]) * 0.87 - slot / 2) + 10)  # room for 1st slanted name
+        first_w = self.body.measure(names[0]) * 0.87 + lh * 0.5  # horizontal extent of the 30° label
+        for _ in range(2):  # room for the 1st slanted name (slot depends on the margin, so iterate)
+            slot = (W - 12 - left) / len(comps)
+            left = max(left, int(first_w - slot / 2) + SP4)
         x0, x1 = left, W - 12
         slot = (x1 - x0) / len(comps)
         col_w = max(10, min(slot * 0.62, lh * 4))
@@ -754,7 +771,7 @@ class CompetitorsView(ttk.Frame):
             sel = k == self.selected
             dim = self.selected and not sel
             hov_col = self.hover is not None and self.hover[0] == ci
-            base = "#22385f" if dim else BLUE
+            base = BAR_DIM if dim else BAR
             acc = 0.0
             for j in self._jobs_of(comp):
                 v = (j.get("amount") or 0) if self.metric == "total" else 1
@@ -764,7 +781,7 @@ class CompetitorsView(ttk.Frame):
                 acc += v
                 gap = 1 if yb - ya > 4 else 0  # 2px surface gap between stacked jobs
                 hov_seg = self.hover == (ci, j.get("ada"))
-                fill = "#7fa3e6" if hov_seg else (BLUE_HI if sel or hov_col else base)
+                fill = BAR_HOVER if hov_seg else (BAR_SEL if sel or hov_col else base)
                 c.create_rectangle(cx - col_w / 2, ya + gap, cx + col_w / 2, yb - gap, outline="", fill=fill)
                 self.segs.append((cx - col_w / 2, ya, cx + col_w / 2, yb, ci, comp, j))
             total_txt = self._fmt_axis(comp[self.metric]) if self.metric == "total" else str(comp["jobs"])
@@ -804,13 +821,13 @@ class CompetitorsView(ttk.Frame):
                      f"Ποσό: {money(j.get('amount'))}", "", summary]
         else:
             lines = [comp["name"], f"ΑΦΜ: {comp.get('afm') or '—'}", summary]
-        tid = c.create_text(0, 0, text="\n".join(lines), anchor="nw", fill=TEXT, font=self.body)
+        tid = c.create_text(0, 0, text="\n".join(lines), anchor="nw", fill=TEXT, font=self.body, tags="tip")
         bx0, by0, bx1, by1 = c.bbox(tid)
         w, h = bx1 - bx0 + 22, by1 - by0 + 16
         x = self._mx + 18 if self._mx + 18 + w < c.winfo_width() - 6 else self._mx - w - 18
         y = min(max(self._my - h // 2, 6), c.winfo_height() - h - 6)
         c.coords(tid, x + 11, y + 8)
-        rid = c.create_rectangle(x, y, x + w, y + h, fill=RAISED, outline=LINE)
+        rid = c.create_rectangle(x, y, x + w, y + h, fill=RAISED, outline=LINE, tags="tip")
         c.tag_raise(tid, rid)
 
     def _hit(self, x: float, y: float):
@@ -825,8 +842,12 @@ class CompetitorsView(ttk.Frame):
         self.set_hover(self._hit(e.x, e.y))
 
     def set_hover(self, h) -> None:
-        if h != self.hover or h is not None:
-            self.hover = h
+        same = h is not None and h == self.hover
+        self.hover = h
+        if same:  # same column/job under the mouse: move the tooltip only, no full redraw
+            self.canvas.delete("tip")
+            self._tooltip()
+        else:
             self.draw()
 
     def on_click(self, e) -> None:
@@ -839,7 +860,7 @@ class CompetitorsView(ttk.Frame):
     def select(self, key: str | None) -> None:
         self.selected = key
         if key:
-            self.clear_btn.pack(side="left", padx=(8, 0))
+            self.clear_btn.pack(side="left", padx=(SP2, 0))
         else:
             self.clear_btn.pack_forget()
         self.draw()
@@ -900,12 +921,12 @@ def show_splash(root: tk.Tk) -> tk.Toplevel:
     if img:
         lbl = tk.Label(sp, image=img, background=BG)
         lbl.image = img
-        lbl.pack(padx=60, pady=(46, 8))
+        lbl.pack(padx=SP12, pady=(SP12, SP2))
     else:
-        tk.Label(sp, text="LEDit", font=(FONT, 34, "bold"), fg=TEXT, bg=BG).pack(padx=60, pady=(46, 8))
-    tk.Label(sp, text="Radar", font=(FONT, 20, "bold"), fg=TEXT, bg=BG).pack()
-    tk.Label(sp, text="Διαγωνισμοί δημοσίου για οθόνες LED", font=(FONT, 10), fg=MUTED, bg=BG).pack(pady=(4, 0))
-    tk.Label(sp, text="Φόρτωση…", font=(FONT, 9), fg=BLUE_HI, bg=BG).pack(pady=(18, 36))
+        tk.Label(sp, text="LEDit", font=(FONT, FS_SPLASH, "bold"), fg=TEXT, bg=BG).pack(padx=SP12, pady=(SP12, SP2))
+    tk.Label(sp, text="Radar", font=(FONT, FS_TITLE, "bold"), fg=TEXT, bg=BG).pack()
+    tk.Label(sp, text="Διαγωνισμοί δημοσίου για οθόνες LED", font=(FONT, FS_BODY), fg=MUTED, bg=BG).pack(pady=(SP1, 0))
+    tk.Label(sp, text="Φόρτωση…", font=(FONT, FS_CAPTION), fg=BLUE_HI, bg=BG).pack(pady=(SP4, SP12))
     sp.update_idletasks()
     w, h = sp.winfo_reqwidth(), sp.winfo_reqheight()
     x = (sp.winfo_screenwidth() - w) // 2

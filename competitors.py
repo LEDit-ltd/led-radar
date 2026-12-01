@@ -197,12 +197,29 @@ def write_html(rows: list[dict], awards: list[Award], since: date) -> None:
     OUT_HTML.write_text(page, encoding="utf-8")
 
 
-def run(since: date, min_score: int) -> Path:
+def write_json(rows: list[dict], awards: list[Award], since: date, path: Path) -> None:
+    """Data for the desktop app's competitors view."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    companies = [{k: v for k, v in r.items() if k != "items"} for r in rows]
+    jobs = [{"ada": a.ada, "date": a.date.isoformat(), "subject": a.subject, "org": a.org,
+             "company": a.company, "afm": a.afm, "amount": a.amount, "type": a.type,
+             "url": DIAVGEIA_DOC.format(ada=a.ada)}
+            for a in sorted(awards, key=lambda a: a.date, reverse=True)]
+    path.write_text(json.dumps({"updated": datetime.now().replace(microsecond=0).isoformat(),
+                                "since": since.isoformat(), "companies": companies, "awards": jobs},
+                               ensure_ascii=False, indent=1), encoding="utf-8")
+
+
+def run(since: date, min_score: int, out_dir: Path | None = None) -> Path:
     log(f"Διαύγεια: αναθέσεις/κατακυρώσεις για οθόνες LED από {since:%d/%m/%Y}...")
     awards = fetch_awards(since, min_score)
     rows = aggregate(awards)
     write_csv(awards)
     write_html(rows, awards, since)
+    if out_dir:
+        write_json(rows, awards, since, out_dir / "competitors.json")
+        (out_dir / "competitors.html").write_text(OUT_HTML.read_text(encoding="utf-8"), encoding="utf-8")
+        log(f"Feed: {out_dir / 'competitors.json'}")
     log(f"\n{len(awards)} αναθέσεις σε {len(rows)} εταιρείες.\nTop 15 (συνολική αξία):")
     for r in rows[:15]:
         log(f"  {r['total']:>12,.0f} €  {r['jobs']:>3} δουλειές  {r['name'][:60]}".replace(",", "."))

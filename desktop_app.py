@@ -249,12 +249,43 @@ class App:
             ttk.Label(top, text="Radar", style="Radar.TLabel").pack(side="left", padx=(10, 0))
         else:
             ttk.Label(top, text=APP_NAME, style="Radar.TLabel").pack(side="left")
-        ttk.Label(top, text="   Διαγωνισμοί δημοσίου για οθόνες LED", style="Muted.TLabel").pack(side="left", pady=(6, 0))
+        self.subtitle = ttk.Label(top, text="", style="Muted.TLabel")
+        self.subtitle.pack(side="left", pady=(6, 0))
         ttk.Button(top, text="⚙", width=3, command=self.settings).pack(side="right")
-        ttk.Button(top, text="Όλα διαβάστηκαν", command=self.mark_all_seen).pack(side="right", padx=6)
-        ttk.Button(top, text="⟳  Ανανέωση", style="Accent.TButton", command=self.refresh).pack(side="right")
+        self.mark_btn = ttk.Button(top, text="Όλα διαβάστηκαν", command=self.mark_all_seen)
+        self.mark_btn.pack(side="right", padx=6)
+        self.refresh_btn = ttk.Button(top, text="⟳  Ανανέωση", style="Accent.TButton", command=self.refresh_all)
+        self.refresh_btn.pack(side="right")
 
-        bar = ttk.Frame(self.root, padding=(16, 0, 16, 8))
+        body = ttk.Frame(self.root)
+        body.pack(fill="both", expand=True)
+        side = tk.Frame(body, background=PANEL, highlightthickness=0)
+        side.pack(side="left", fill="y")
+        content = ttk.Frame(body)
+        content.pack(side="left", fill="both", expand=True)
+        self.tenders_view = ttk.Frame(content)
+        self.comp_view = CompetitorsView(content, self)
+        self.nav: dict[str, tk.Frame] = {}
+        for key, title, sub in (("tenders", "Διαγωνισμοί", "Ανοιχτοί & πρόσφατοι"),
+                                ("competitors", "Ανταγωνιστές", "Ποιος πήρε κάθε δουλειά")):
+            item = tk.Frame(side, background=PANEL, cursor="hand2")
+            item.pack(fill="x", pady=(10 if key == "tenders" else 2, 0))
+            bar_ = tk.Frame(item, background=PANEL, width=4)
+            bar_.pack(side="left", fill="y")
+            txt = tk.Frame(item, background=PANEL)
+            txt.pack(side="left", fill="x", padx=(14, 22), pady=10)
+            t1 = tk.Label(txt, text=title, font=(FONT, 11, "bold"), fg=TEXT, bg=PANEL, anchor="w")
+            t1.pack(fill="x")
+            t2 = tk.Label(txt, text=sub, font=(FONT, 9), fg=MUTED, bg=PANEL, anchor="w")
+            t2.pack(fill="x")
+            for w in (item, txt, t1, t2, bar_):
+                w.bind("<Button-1>", lambda e, k=key: self.show_view(k))
+            item.parts = (item, txt, t1, t2, bar_)
+            self.nav[key] = item
+        tk.Label(side, text="Πηγές: ΚΗΜΔΗΣ · TED · Διαύγεια", font=(FONT, 8), fg=MUTED, bg=PANEL,
+                 wraplength=170, justify="left").pack(side="bottom", anchor="w", padx=16, pady=12)
+
+        bar = ttk.Frame(self.tenders_view, padding=(16, 0, 16, 8))
         bar.pack(fill="x")
         ttk.Label(bar, text="Αναζήτηση").pack(side="left")
         self.q = tk.StringVar()
@@ -265,7 +296,7 @@ class App:
         self.status = ttk.Label(bar, text="Φόρτωση…", style="Muted.TLabel")
         self.status.pack(side="right")
 
-        self.nb = ttk.Notebook(self.root)
+        self.nb = ttk.Notebook(self.tenders_view)
         self.nb.pack(fill="both", expand=True, padx=16)
         self.trees: dict[str, ttk.Treeview] = {}
         self.empty: dict[str, ttk.Label] = {}
@@ -294,7 +325,7 @@ class App:
             self.empty[key] = ttk.Label(frame, style="Empty.TLabel", anchor="center", justify="center")
         self.nb.bind("<<NotebookTabChanged>>", lambda e: self.show_detail())
 
-        det = ttk.Frame(self.root, padding=(16, 10, 16, 14))
+        det = ttk.Frame(self.tenders_view, padding=(16, 10, 16, 14))
         det.pack(fill="x")
         self.detail = tk.Text(det, height=4, wrap="word", font=(FONT, 10), relief="flat", background=PANEL,
                               foreground=TEXT, insertbackground=TEXT, highlightthickness=1,
@@ -305,6 +336,31 @@ class App:
         btns.pack(side="right", padx=(12, 0))
         ttk.Button(btns, text="Άνοιγμα διακήρυξης", style="Accent.TButton", command=self.open_selected).pack(fill="x")
         ttk.Button(btns, text="Αντιγραφή link", command=self.copy_link).pack(fill="x", pady=6)
+        self.show_view("tenders")
+
+    def show_view(self, key: str) -> None:
+        self.view = key
+        for k, item in self.nav.items():
+            on = k == key
+            for w in item.parts:
+                w.configure(background=RAISED if on else PANEL)
+            item.parts[-1].configure(background=BLUE if on else PANEL)  # left accent bar
+        if key == "tenders":
+            self.comp_view.pack_forget()
+            self.tenders_view.pack(fill="both", expand=True)
+            self.subtitle.configure(text="   Διαγωνισμοί δημοσίου για οθόνες LED")
+            self.mark_btn.pack(side="right", padx=6, before=self.refresh_btn)
+        else:
+            self.tenders_view.pack_forget()
+            self.comp_view.pack(fill="both", expand=True)
+            self.subtitle.configure(text="   Ποιος πήρε κάθε δουλειά οθονών LED · Διαύγεια")
+            self.mark_btn.pack_forget()
+            self.comp_view.ensure_loaded()
+
+    def refresh_all(self) -> None:
+        self.refresh()
+        if self.comp_view.loaded:
+            self.comp_view.load(force=True)
 
     # -- data ----------------------------------------------------------------
     def refresh(self) -> None:
@@ -480,6 +536,360 @@ class App:
             save_json(CONFIG_FILE, cfg)
             messagebox.showinfo(APP_NAME, "Αποθηκεύτηκε. Γίνεται ανανέωση.")
             self.refresh()
+
+
+COMP_CACHE_FILE = DATA_DIR / "last_competitors.json"
+JOB_COLUMNS = [("date", "Ημ/νία", "30/11/2026"), ("company", "Εταιρεία", "x" * 24),
+               ("subject", "Δουλειά", "x" * 40), ("org", "Φορέας", "x" * 20), ("amount", "Ποσό (€)", "1.234.567 €")]
+
+
+def competitors_url() -> str:
+    url = feed_url()
+    return url.rsplit("/", 1)[0] + "/competitors.json"
+
+
+def nice_max(v: float) -> float:
+    if v <= 0:
+        return 1
+    p = 10 ** len(str(int(v))) / 10
+    for m in (1, 2, 2.5, 5, 10):
+        if m * p >= v:
+            return m * p
+    return 10 * p
+
+
+class CompetitorsView(ttk.Frame):
+    """Who wins LED-display jobs: bar chart of companies + table of every awarded job (Διαύγεια)."""
+
+    TOP_N = 15
+
+    def __init__(self, parent, app: "App"):
+        super().__init__(parent)
+        self.app = app
+        self.data: dict = {}
+        self.loaded = False
+        self.metric = "total"
+        self.selected: str | None = None
+        self.hover: int | None = None
+        self.cols: list = []
+        self.segs: list = []
+        self._mx = self._my = 0
+        self.body = tkfont.Font(family=FONT, size=10)
+        self.bold = tkfont.Font(family=FONT, size=10, weight="bold")
+        self._build()
+
+    # -- layout ----------------------------------------------------------------
+    def _build(self) -> None:
+        tiles = ttk.Frame(self, padding=(16, 0, 16, 10))
+        tiles.pack(fill="x")
+        self.tile_vals = {}
+        for key, label in (("companies", "εταιρείες"), ("jobs", "δουλειές (αναθέσεις)"),
+                           ("total", "συνολική αξία, χωρίς ΦΠΑ")):
+            t = tk.Frame(tiles, background=RAISED, highlightthickness=1, highlightbackground=LINE)
+            t.pack(side="left", padx=(0, 10), ipadx=8, ipady=0)
+            v = tk.Label(t, text="—", font=(FONT, 14, "bold"), fg=TEXT, bg=RAISED, anchor="w")
+            v.pack(fill="x", padx=10, pady=(4, 0))
+            tk.Label(t, text=label, font=(FONT, 9), fg=MUTED, bg=RAISED, anchor="w").pack(fill="x", padx=10, pady=(0, 4))
+            self.tile_vals[key] = v
+        self.status = ttk.Label(tiles, text="", style="Muted.TLabel", justify="right")
+        self.status.pack(side="right", anchor="s")
+
+        ctl = ttk.Frame(self, padding=(16, 0, 16, 8))
+        ctl.pack(fill="x")
+        ttk.Label(ctl, text="Γράφημα:").pack(side="left")
+        self.m_buttons = {}
+        for key, label in (("total", "Αξία €"), ("jobs", "Πλήθος δουλειών")):
+            b = ttk.Button(ctl, text=label, command=lambda k=key: self.set_metric(k))
+            b.pack(side="left", padx=(6, 0))
+            self.m_buttons[key] = b
+        ttk.Label(ctl, text="Αναζήτηση").pack(side="left", padx=(24, 0))
+        self.q = tk.StringVar()
+        self.q.trace_add("write", lambda *_: self.fill_jobs())
+        ttk.Entry(ctl, textvariable=self.q, width=34).pack(side="left", padx=8)
+        self.clear_btn = ttk.Button(ctl, text="✕  Όλες οι εταιρείες", command=lambda: self.select(None))
+
+        panes = ttk.Panedwindow(self, orient="vertical")
+        panes.pack(fill="both", expand=True, padx=16, pady=(0, 14))
+        self.panes = panes
+        self._sash_set = False
+
+        def place_sash(_e=None):  # chart gets ~60% of the height (the first time the view is shown)
+            h = panes.winfo_height()
+            if not self._sash_set and h > 200:
+                panes.sashpos(0, int(h * 0.6))
+                self._sash_set = True
+        panes.bind("<Configure>", place_sash, add="+")
+
+        left = tk.Frame(panes, background=PANEL, highlightthickness=1, highlightbackground=LINE)
+        self.chart_title = tk.Label(left, text="", font=(FONT, 11, "bold"), fg=TEXT, bg=PANEL, anchor="w")
+        self.chart_title.pack(fill="x", padx=14, pady=(10, 0))
+        tk.Label(left, text="Στήλη = εταιρεία · κάθε κομμάτι = μία δουλειά και τα χρήματά της · πάνω: το σύνολο · "
+                            "ποντίκι πάνω σε κομμάτι = η δουλειά · κλικ σε στήλη = όλες οι δουλειές της από κάτω",
+                 font=(FONT, 9), fg=MUTED, bg=PANEL, anchor="w", justify="left", wraplength=1400).pack(fill="x", padx=14)
+        self.canvas = tk.Canvas(left, background=PANEL, highlightthickness=0, cursor="hand2")
+        self.canvas.pack(fill="both", expand=True, padx=6, pady=6)
+        self.canvas.bind("<Configure>", lambda e: self.draw())
+        self.canvas.bind("<Motion>", self.on_motion)
+        self.canvas.bind("<Leave>", lambda e: self.set_hover(None))
+        self.canvas.bind("<Button-1>", self.on_click)
+
+        right = ttk.Frame(panes)
+        self.jobs_title = ttk.Label(right, text="", font=(FONT, 11, "bold"))
+        self.jobs_title.pack(fill="x", pady=(10, 6))
+        tf = ttk.Frame(right)
+        tf.pack(fill="both", expand=True)
+        self.tree = ttk.Treeview(tf, columns=[c[0] for c in JOB_COLUMNS], show="headings", selectmode="browse")
+        pad = self.body.measure("00")
+        for cid, head, sample in JOB_COLUMNS:
+            w = max(self.bold.measure(head), self.body.measure(sample)) + pad
+            self.tree.heading(cid, text=head, command=lambda c=cid: self.sort_jobs(c))
+            self.tree.column(cid, width=w, minwidth=min(w, 80), stretch=cid in ("company", "subject"),
+                             anchor="e" if cid == "amount" else "w")
+        vs = ttk.Scrollbar(tf, orient="vertical", command=self.tree.yview)
+        self.tree.configure(yscrollcommand=vs.set)
+        self.tree.pack(side="left", fill="both", expand=True)
+        vs.pack(side="right", fill="y")
+        self.tree.bind("<Double-1>", lambda e: self.open_job())
+        self.tree.bind("<Return>", lambda e: self.open_job())
+        self.tree.bind("<<TreeviewSelect>>", lambda e: self.show_job())
+        self.job_detail = tk.Label(right, text="Διπλό κλικ σε δουλειά → η απόφαση στη Διαύγεια", font=(FONT, 9),
+                                   fg=MUTED, bg=BG, anchor="w", justify="left", wraplength=900)
+        self.job_detail.pack(fill="x", pady=(6, 0))
+        self.job_sort = ("date", True)
+
+        panes.add(left, weight=3)
+        panes.add(right, weight=2)
+        self._paint_metric_buttons()
+
+    # -- data ------------------------------------------------------------------
+    def ensure_loaded(self) -> None:
+        if not self.loaded:
+            cached = load_json(COMP_CACHE_FILE, None)
+            if cached:
+                self.apply(cached)
+            self.load()
+
+    def load(self, force: bool = False) -> None:
+        self.loaded = True
+        self.status.configure(text="Φόρτωση από Διαύγεια…")
+        url = competitors_url()
+
+        def work():
+            try:
+                data = fetch_feed(url)
+                save_json(COMP_CACHE_FILE, data)
+                self.after(0, lambda: self.apply(data))
+            except Exception as e:
+                self.after(0, lambda: self.status.configure(text=f"Σφάλμα σύνδεσης: {e}"))
+
+        threading.Thread(target=work, daemon=True).start()
+
+    def apply(self, data: dict) -> None:
+        self.data = data
+        comps = data.get("companies", [])
+        jobs = data.get("awards", [])
+        self.tile_vals["companies"].configure(text=str(len(comps)))
+        self.tile_vals["jobs"].configure(text=str(len(jobs)))
+        self.tile_vals["total"].configure(text=money(sum(c.get("total") or 0 for c in comps)))
+        since, upd = parse_dt(data.get("since")), parse_dt(data.get("updated"))
+        self.status.configure(text=f"Διαύγεια από {since:%d/%m/%Y}" if since else "Διαύγεια")
+        if upd:
+            self.status.configure(text=self.status.cget("text") + f" · ενημέρωση {upd:%d/%m %H:%M}")
+        self.draw()
+        self.fill_jobs()
+
+    # -- chart -----------------------------------------------------------------
+    def key_of(self, c: dict) -> str:
+        return c.get("afm") or c.get("name", "")
+
+    def set_metric(self, m: str) -> None:
+        self.metric = m
+        self._paint_metric_buttons()
+        self.draw()
+
+    def _paint_metric_buttons(self) -> None:
+        for k, b in self.m_buttons.items():
+            b.configure(style="Accent.TButton" if k == self.metric else "TButton")
+
+    def _jobs_of(self, comp: dict) -> list[dict]:
+        k = self.key_of(comp)
+        jobs = [j for j in self.data.get("awards", []) if (j.get("afm") or j.get("company")) == k]
+        return sorted(jobs, key=lambda j: j.get("date") or "")  # oldest at the bottom of the column
+
+    def draw(self) -> None:
+        """Stacked columns: one column per company, one segment per job (its money), total on top."""
+        c = self.canvas
+        c.delete("all")
+        comps = [x for x in self.data.get("companies", []) if (x.get(self.metric) or 0) > 0]
+        comps.sort(key=lambda x: (-(x.get(self.metric) or 0), -(x.get("jobs") or 0)))
+        comps = comps[: self.TOP_N]
+        self.chart_title.configure(text=f"Top {len(comps)} εταιρείες · "
+                                        f"{'χρήματα ανά δουλειά και σύνολο' if self.metric == 'total' else 'δουλειές ανά εταιρεία'}")
+        self.cols, self.segs = [], []
+        if not comps:
+            c.create_text(max(c.winfo_width(), 200) // 2, 60, fill=MUTED, font=self.body,
+                          text="Φόρτωση…" if not self.data else "Δεν υπάρχουν δεδομένα")
+            return
+        W, H = c.winfo_width(), c.winfo_height()
+        lh = self.body.metrics("linespace")
+        names = [self._short(x["name"]) for x in comps]
+        name_drop = int(max(self.body.measure(n) for n in names) * 0.5) + lh  # 30° labels
+        left = self.body.measure("12,5M €") + 14
+        top, bottom = lh * 1.6, H - min(name_drop + 8, int(H * 0.32))
+        slot = (W - 12 - left) / len(comps)
+        left = max(left, int(self.body.measure(names[0]) * 0.87 - slot / 2) + 10)  # room for 1st slanted name
+        x0, x1 = left, W - 12
+        slot = (x1 - x0) / len(comps)
+        col_w = max(10, min(slot * 0.62, lh * 4))
+        vmax = nice_max(max(x[self.metric] for x in comps))
+        yv = lambda v: bottom - (bottom - top) * v / vmax
+        for i in range(5):  # recessive grid + y labels
+            v = vmax * i / 4
+            gy = yv(v)
+            c.create_line(x0, gy, x1, gy, fill=LINE)
+            c.create_text(x0 - 8, gy, text=self._fmt_axis(v), fill=MUTED, font=self.body, anchor="e")
+        for ci, (comp, name) in enumerate(zip(comps, names)):
+            cx = x0 + slot * (ci + 0.5)
+            k = self.key_of(comp)
+            sel = k == self.selected
+            dim = self.selected and not sel
+            hov_col = self.hover is not None and self.hover[0] == ci
+            base = "#22385f" if dim else BLUE
+            acc = 0.0
+            for j in self._jobs_of(comp):
+                v = (j.get("amount") or 0) if self.metric == "total" else 1
+                if v <= 0:
+                    continue
+                ya, yb = yv(acc + v), yv(acc)
+                acc += v
+                gap = 1 if yb - ya > 4 else 0  # 2px surface gap between stacked jobs
+                hov_seg = self.hover == (ci, j.get("ada"))
+                fill = "#7fa3e6" if hov_seg else (BLUE_HI if sel or hov_col else base)
+                c.create_rectangle(cx - col_w / 2, ya + gap, cx + col_w / 2, yb - gap, outline="", fill=fill)
+                self.segs.append((cx - col_w / 2, ya, cx + col_w / 2, yb, ci, comp, j))
+            total_txt = self._fmt_axis(comp[self.metric]) if self.metric == "total" else str(comp["jobs"])
+            c.create_text(cx, yv(acc) - 4, text=total_txt, anchor="s", fill=TEXT if not dim else MUTED,
+                          font=self.bold if sel or hov_col else self.body)
+            c.create_text(cx + 4, bottom + 8, text=name, anchor="ne", angle=30,
+                          fill=TEXT if (sel or hov_col or not self.selected) else MUTED,
+                          font=self.bold if sel else self.body)
+            self.cols.append((x0 + slot * ci, x0 + slot * (ci + 1), ci, comp))
+        c.create_line(x0, bottom, x1, bottom, fill=MUTED)
+        if self.hover is not None:
+            self._tooltip()
+
+    def _short(self, name: str) -> str:
+        return name if len(name) <= 20 else name[:19] + "…"
+
+    def _fmt_axis(self, v: float) -> str:
+        if self.metric == "jobs":
+            return f"{v:g}"
+        return f"{v / 1e6:.1f}M €".replace(".", ",") if v >= 1e6 else f"{v / 1e3:.0f}k €" if v >= 1e3 else f"{v:.0f} €"
+
+    def _tooltip(self) -> None:
+        c = self.canvas
+        ci, ada = self.hover
+        col = next((x for x in self.cols if x[2] == ci), None)
+        if not col:
+            return
+        comp = col[3]
+        seg = next((s for s in self.segs if s[4] == ci and s[6].get("ada") == ada), None)
+        summary = f"Σύνολο: {money(comp.get('total'))} από {comp.get('jobs')} δουλειές · {comp.get('buyers')} φορείς"
+        if seg:
+            j = seg[6]
+            d = parse_dt(j.get("date"))
+            subj = j.get("subject", "")
+            subj = subj if len(subj) <= 90 else subj[:89] + "…"
+            lines = [comp["name"], "", f"Δουλειά: {subj}", f"{j.get('org', '')} · {d:%d/%m/%Y}" if d else j.get("org", ""),
+                     f"Ποσό: {money(j.get('amount'))}", "", summary]
+        else:
+            lines = [comp["name"], f"ΑΦΜ: {comp.get('afm') or '—'}", summary]
+        tid = c.create_text(0, 0, text="\n".join(lines), anchor="nw", fill=TEXT, font=self.body)
+        bx0, by0, bx1, by1 = c.bbox(tid)
+        w, h = bx1 - bx0 + 22, by1 - by0 + 16
+        x = self._mx + 18 if self._mx + 18 + w < c.winfo_width() - 6 else self._mx - w - 18
+        y = min(max(self._my - h // 2, 6), c.winfo_height() - h - 6)
+        c.coords(tid, x + 11, y + 8)
+        rid = c.create_rectangle(x, y, x + w, y + h, fill=RAISED, outline=LINE)
+        c.tag_raise(tid, rid)
+
+    def _hit(self, x: float, y: float):
+        seg = next((s for s in self.segs if s[0] <= x <= s[2] and s[1] <= y <= s[3]), None)
+        if seg:
+            return (seg[4], seg[6].get("ada"))
+        col = next((cl for cl in self.cols if cl[0] <= x < cl[1]), None)
+        return (col[2], None) if col else None
+
+    def on_motion(self, e) -> None:
+        self._mx, self._my = e.x, e.y
+        self.set_hover(self._hit(e.x, e.y))
+
+    def set_hover(self, h) -> None:
+        if h != self.hover or h is not None:
+            self.hover = h
+            self.draw()
+
+    def on_click(self, e) -> None:
+        h = self._hit(e.x, e.y)
+        if h is not None:
+            comp = next(cl[3] for cl in self.cols if cl[2] == h[0])
+            k = self.key_of(comp)
+            self.select(None if k == self.selected else k)
+
+    def select(self, key: str | None) -> None:
+        self.selected = key
+        if key:
+            self.clear_btn.pack(side="left", padx=(8, 0))
+        else:
+            self.clear_btn.pack_forget()
+        self.draw()
+        self.fill_jobs()
+
+    # -- jobs table --------------------------------------------------------------
+    def sort_jobs(self, col: str) -> None:
+        cur, rev = self.job_sort
+        self.job_sort = (col, (not rev) if cur == col else col in ("date", "amount"))
+        self.fill_jobs()
+
+    def fill_jobs(self) -> None:
+        jobs = self.data.get("awards", [])
+        if self.selected:
+            jobs = [j for j in jobs if (j.get("afm") or j.get("company")) == self.selected]
+        q = self.q.get().strip().lower()
+        if q:
+            jobs = [j for j in jobs if q in " ".join(str(j.get(f, "")) for f in ("company", "subject", "org", "afm")).lower()]
+        col, rev = self.job_sort
+        jobs = sorted(jobs, key=lambda j: (j.get(col) or 0) if col == "amount" else str(j.get(col) or "").lower(),
+                      reverse=rev)
+        self.tree.delete(*self.tree.get_children())
+        self._jobs = {}
+        for i, j in enumerate(jobs):
+            iid = f"{j['ada']}#{i}"
+            self._jobs[iid] = j
+            d = parse_dt(j.get("date"))
+            self.tree.insert("", "end", iid=iid, values=(d.strftime("%d/%m/%Y") if d else "", j.get("company", ""),
+                                                         j.get("subject", ""), j.get("org", ""), money(j.get("amount"))))
+        total = sum(j.get("amount") or 0 for j in jobs)
+        if self.selected:
+            comp = next((c for c in self.data.get("companies", []) if self.key_of(c) == self.selected), {})
+            self.jobs_title.configure(text=f"Δουλειές της {comp.get('name', '')}:  {len(jobs)} δουλειές · "
+                                           f"σύνολο {money(total)}")
+        else:
+            self.jobs_title.configure(text=f"Όλες οι δουλειές οθονών LED — ποιος πήρε την καθεμία:  "
+                                           f"{len(jobs)} δουλειές · σύνολο {money(total)}")
+
+    def show_job(self) -> None:
+        sel = self.tree.selection()
+        j = self._jobs.get(sel[0]) if sel else None
+        if j:
+            self.job_detail.configure(fg=TEXT, text=f"{j['subject']}\n{j['company']} (ΑΦΜ {j.get('afm') or '—'}) · "
+                                                     f"{j['org']} · {j.get('type', '')} · {money(j.get('amount'))}")
+
+    def open_job(self) -> None:
+        sel = self.tree.selection()
+        j = self._jobs.get(sel[0]) if sel else None
+        if j:
+            webbrowser.open(j["url"])
 
 
 def show_splash(root: tk.Tk) -> tk.Toplevel:

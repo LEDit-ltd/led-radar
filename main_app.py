@@ -593,7 +593,8 @@ def main() -> None:
 
     if args.competitors:
         import competitors
-        out = competitors.run(date.fromisoformat(args.since), args.min_score)
+        out = competitors.run(date.fromisoformat(args.since), args.min_score,
+                              Path(args.feed) if args.feed else None)
         if args.open:
             webbrowser.open(out.as_uri())
         return

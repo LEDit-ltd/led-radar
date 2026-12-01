@@ -158,6 +158,79 @@ def load_image(name: str) -> tk.PhotoImage | None:
         return None
 
 
+class Tooltip:
+    """Small delayed tooltip for icon-only controls (⚙, ‹, ›)."""
+
+    def __init__(self, widget: tk.Misc, text: str, delay_ms: int = 450):
+        self.widget, self.text, self.delay = widget, text, delay_ms
+        self.tip: tk.Toplevel | None = None
+        self.job = None
+        widget.bind("<Enter>", self._schedule, add="+")
+        widget.bind("<Leave>", self._hide, add="+")
+        widget.bind("<ButtonPress>", self._hide, add="+")
+        widget.bind("<FocusIn>", self._schedule, add="+")
+        widget.bind("<FocusOut>", self._hide, add="+")
+
+    def _schedule(self, _e=None) -> None:
+        self._hide()
+        self.job = self.widget.after(self.delay, self._show)
+
+    def _show(self) -> None:
+        if self.tip or not self.widget.winfo_ismapped():
+            return
+        x = self.widget.winfo_rootx() + self.widget.winfo_width() // 2
+        y = self.widget.winfo_rooty() + self.widget.winfo_height() + SP1
+        self.tip = tk.Toplevel(self.widget)
+        self.tip.overrideredirect(True)
+        self.tip.attributes("-topmost", True)
+        tk.Label(self.tip, text=self.text, font=(FONT, FS_CAPTION), fg=TEXT, bg=RAISED, padx=SP2, pady=SP1,
+                 highlightthickness=1, highlightbackground=LINE).pack()
+        self.tip.update_idletasks()
+        w = self.tip.winfo_width()
+        top = self.widget.winfo_toplevel()
+        right_edge = min(top.winfo_rootx() + top.winfo_width(), self.widget.winfo_screenwidth())
+        x = min(max(SP1, x - w // 2), right_edge - w - SP2)  # stay inside the app window
+        self.tip.geometry(f"+{x}+{y}")
+
+    def _hide(self, _e=None) -> None:
+        if self.job:
+            self.widget.after_cancel(self.job)
+            self.job = None
+        if self.tip:
+            self.tip.destroy()
+            self.tip = None
+
+
+def row_hover(tree: ttk.Treeview) -> None:
+    """Highlight the row under the mouse and show a hand cursor over rows (they open on double-click)."""
+    tree.tag_configure("hover", background=RAISED)
+    state = {"row": None}
+
+    def set_row(row):
+        prev = state["row"]
+        if prev == row:
+            return
+        if prev and tree.exists(prev):
+            tree.item(prev, tags=[t for t in tree.item(prev, "tags") if t != "hover"])
+        if row:
+            tags = list(tree.item(row, "tags"))
+            if "new" not in tags:  # keep the "new" highlight visible
+                tree.item(row, tags=tags + ["hover"])
+        state["row"] = row
+        tree.configure(cursor="hand2" if row else "")
+
+    tree.bind("<Motion>", lambda e: set_row(tree.identify_row(e.y) or None), add="+")
+    tree.bind("<Leave>", lambda e: set_row(None), add="+")
+
+
+def hand_cursors(widget: tk.Misc) -> None:
+    """Hand cursor on every clickable ttk control."""
+    for w in widget.winfo_children():
+        if isinstance(w, (ttk.Button, ttk.Checkbutton, ttk.Notebook)):
+            w.configure(cursor="hand2")
+        hand_cursors(w)
+
+
 # ------------------------------------------------------------------ app
 
 COLUMNS = [  # id, heading, width, anchor
@@ -229,9 +302,11 @@ class App:
         s.configure("Radar.TLabel", background=BG, foreground=TEXT, font=(FONT, FS_TITLE, "bold"))
         s.configure("Empty.TLabel", background=PANEL, foreground=MUTED, font=(FONT, FS_SECTION))
         s.configure("TButton", background=RAISED, foreground=TEXT, bordercolor=LINE, padding=(SP3, SP2))
-        s.map("TButton", background=[("active", BLUE), ("pressed", BLUE_HI)])
+        s.map("TButton", background=[("disabled", PANEL), ("pressed", BLUE_HI), ("active", BLUE)],
+              foreground=[("disabled", MUTED)])
         s.configure("Accent.TButton", background=BLUE, foreground=ON_ACCENT, bordercolor=BLUE)
-        s.map("Accent.TButton", background=[("active", BLUE_HI)])
+        s.map("Accent.TButton", background=[("disabled", RAISED), ("pressed", BLUE), ("active", BLUE_HI)],
+              foreground=[("disabled", MUTED)], bordercolor=[("disabled", LINE)])
         s.configure("TEntry", fieldbackground=RAISED, foreground=TEXT, insertcolor=TEXT, bordercolor=LINE, padding=5)
         s.configure("TCheckbutton", background=BG, foreground=TEXT, indicatorbackground=RAISED,
                     indicatorforeground=TEXT)
@@ -261,7 +336,9 @@ class App:
             ttk.Label(top, text=APP_NAME, style="Radar.TLabel").pack(side="left")
         self.subtitle = ttk.Label(top, text="", style="Muted.TLabel")
         self.subtitle.pack(side="left", pady=(SP2, 0))
-        ttk.Button(top, text="⚙", width=3, command=self.settings).pack(side="right")
+        gear = ttk.Button(top, text="⚙", width=3, command=self.settings)
+        gear.pack(side="right")
+        Tooltip(gear, "Ρυθμίσεις (διεύθυνση feed)")
         self.mark_btn = ttk.Button(top, text="Όλα διαβάστηκαν", command=self.mark_all_seen)
         self.mark_btn.pack(side="right", padx=SP2)
         self.refresh_btn = ttk.Button(top, text="⟳  Ανανέωση", style="Accent.TButton", command=self.refresh_all)
@@ -346,6 +423,7 @@ class App:
             tree.bind("<Double-1>", lambda e: self.open_selected())
             tree.bind("<Return>", lambda e: self.open_selected())
             tree.bind("<<TreeviewSelect>>", lambda e: self.show_detail())
+            row_hover(tree)
             self.trees[key] = tree
             self.empty[key] = ttk.Label(frame, style="Empty.TLabel", anchor="center", justify="center")
         self.nb.bind("<<NotebookTabChanged>>", lambda e: self.show_detail())
@@ -362,6 +440,7 @@ class App:
         ttk.Button(btns, text="Άνοιγμα διακήρυξης", style="Accent.TButton", command=self.open_selected).pack(fill="x")
         ttk.Button(btns, text="Αντιγραφή link", command=self.copy_link).pack(fill="x", pady=SP2)
         self.show_view("tenders")
+        hand_cursors(self.root)
 
     def _arrow(self, parent, glyph: str, hint: str, command) -> tk.Label:
         """Small keyboard-reachable arrow button for collapsing/expanding the sidebar."""
@@ -371,9 +450,22 @@ class App:
         b.bind("<Button-1>", lambda e: command())
         b.bind("<Return>", lambda e: command())
         b.bind("<space>", lambda e: command())
-        b.bind("<Enter>", lambda e: b.configure(fg=TEXT, bg=RAISED))
-        b.bind("<Leave>", lambda e: b.configure(fg=MUTED, bg=PANEL))
+        b.bind("<Enter>", lambda e: b.configure(fg=TEXT, bg=RAISED), add="+")
+        b.bind("<Leave>", lambda e: b.configure(fg=MUTED, bg=PANEL), add="+")
+        Tooltip(b, hint)
         return b
+
+    # -- busy state (Ανανέωση is locked while anything is loading) -------------
+    def begin_busy(self) -> None:
+        self._busy = getattr(self, "_busy", 0) + 1
+        self.refresh_btn.state(["disabled"])
+        self.refresh_btn.configure(text="⟳  Ενημέρωση…", cursor="watch")
+
+    def end_busy(self) -> None:
+        self._busy = max(0, getattr(self, "_busy", 0) - 1)
+        if self._busy == 0:
+            self.refresh_btn.state(["!disabled"])
+            self.refresh_btn.configure(text="⟳  Ανανέωση", cursor="hand2")
 
     def set_sidebar(self, show: bool, save: bool = True) -> None:
         if show:
@@ -414,15 +506,32 @@ class App:
 
     # -- data ----------------------------------------------------------------
     def refresh(self) -> None:
+        if getattr(self, "_loading", False):
+            return
+        self._loading = True
         self.status.configure(text="Ενημέρωση…")
+        self.begin_busy()
         url = feed_url()
+
+        def done(data=None, err=None):
+            self._loading = False
+            self.end_busy()
+            if data is not None:
+                self.load_error = None
+                self._apply(data)
+            else:
+                self.load_error = err
+                self.status.configure(text="Χωρίς σύνδεση — " + ("εμφανίζονται τα τελευταία αποθηκευμένα"
+                                                               if self.open_items or self.recent_items
+                                                               else "νέα προσπάθεια σε λίγο"))
+                self.render()
 
         def work():
             try:
                 data = fetch_feed(url)
-                self.root.after(0, lambda: self._apply(data))
+                self.root.after(0, lambda: done(data=data))
             except Exception as e:
-                self.root.after(0, lambda: self.status.configure(text=f"Σφάλμα σύνδεσης: {e}"))
+                self.root.after(0, lambda: done(err=str(e)))
 
         threading.Thread(target=work, daemon=True).start()
         if getattr(self, "_timer", None):
@@ -515,10 +624,16 @@ class App:
                      "Δες την καρτέλα «Έληξαν πρόσφατα» για τους διαγωνισμούς των τελευταίων μηνών."),
             "recent": "Δεν υπάρχουν διαγωνισμοί που έληξαν πρόσφατα.",
         }
+        if getattr(self, "load_error", None) and not self.open_items and not self.recent_items:
+            msgs = {k: ("Δεν ήταν δυνατή η σύνδεση με τον διακομιστή.\n"
+                        "Έλεγξε τη σύνδεση στο internet και πάτα «Ανανέωση» — "
+                        f"γίνεται και αυτόματη νέα προσπάθεια κάθε {REFRESH_MINUTES} λεπτά.") for k in msgs}
         for key, n in (("open", n_open), ("recent", n_recent)):
             lbl = self.empty[key]
             if n == 0:
-                lbl.configure(text=msgs[key] if not self.q.get().strip() else "Κανένα αποτέλεσμα για την αναζήτηση.")
+                q = self.q.get().strip()
+                lbl.configure(text=msgs[key] if not q else f"Κανένα αποτέλεσμα για «{q}».\nΔοκίμασε άλλη λέξη "
+                                                           "(φορέα, περιοχή, κωδικό) ή καθάρισε την αναζήτηση.")
                 off = self.row_height + 8
                 lbl.place(relx=0, rely=0, relwidth=1, relheight=1, y=off, height=-off)
             else:
@@ -702,6 +817,8 @@ class CompetitorsView(ttk.Frame):
         self.tree.bind("<Double-1>", lambda e: self.open_job())
         self.tree.bind("<Return>", lambda e: self.open_job())
         self.tree.bind("<<TreeviewSelect>>", lambda e: self.show_job())
+        self.jobs_empty = ttk.Label(tf, style="Empty.TLabel", anchor="center", justify="center")
+        row_hover(self.tree)
         self.job_detail = tk.Label(right, text="Διπλό κλικ σε δουλειά → η απόφαση στη Διαύγεια", font=(FONT, FS_CAPTION),
                                    fg=MUTED, bg=BG, anchor="w", justify="left", wraplength=900)
         self.job_detail.pack(fill="x", pady=(SP2, 0))
@@ -720,17 +837,31 @@ class CompetitorsView(ttk.Frame):
             self.load()
 
     def load(self, force: bool = False) -> None:
-        self.loaded = True
+        if getattr(self, "_loading", False):
+            return
+        self.loaded = self._loading = True
         self.status.configure(text="Φόρτωση από Διαύγεια…")
+        self.app.begin_busy()
         url = competitors_url()
+
+        def done(data=None):
+            self._loading = False
+            self.app.end_busy()
+            if data is not None:
+                self.apply(data)
+            else:
+                self.status.configure(text="Χωρίς σύνδεση — " + ("εμφανίζονται τα τελευταία αποθηκευμένα"
+                                                               if self.data else "πάτα «Ανανέωση» για νέα προσπάθεια"))
+                if not self.data:
+                    self.fill_jobs()
 
         def work():
             try:
                 data = fetch_feed(url)
                 save_json(COMP_CACHE_FILE, data)
-                self.after(0, lambda: self.apply(data))
-            except Exception as e:
-                self.after(0, lambda: self.status.configure(text=f"Σφάλμα σύνδεσης: {e}"))
+                self.after(0, lambda: done(data))
+            except Exception:
+                self.after(0, lambda: done(None))
 
         threading.Thread(target=work, daemon=True).start()
 
@@ -934,6 +1065,16 @@ class CompetitorsView(ttk.Frame):
             d = parse_dt(j.get("date"))
             self.tree.insert("", "end", iid=iid, values=(d.strftime("%d/%m/%Y") if d else "", j.get("company", ""),
                                                          j.get("subject", ""), j.get("org", ""), money(j.get("amount"))))
+        if jobs:
+            self.jobs_empty.place_forget()
+        else:
+            raw_q = self.q.get().strip()
+            self.jobs_empty.configure(text=(
+                f"Καμία δουλειά για «{raw_q}».\nΔοκίμασε άλλο όνομα εταιρείας, ΑΦΜ ή φορέα." if raw_q else
+                "Φόρτωση δεδομένων από Διαύγεια…" if getattr(self, "_loading", False) else
+                "Δεν υπάρχουν δεδομένα ακόμη.\nΠάτα «Ανανέωση» για νέα προσπάθεια."))
+            off = self.app.row_height + SP2
+            self.jobs_empty.place(relx=0, rely=0, relwidth=1, relheight=1, y=off, height=-off)
         total = sum(j.get("amount") or 0 for j in jobs)
         if self.selected:
             comp = next((c for c in self.data.get("companies", []) if self.key_of(c) == self.selected), {})

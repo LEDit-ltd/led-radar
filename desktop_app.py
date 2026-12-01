@@ -275,13 +275,23 @@ class App:
         content.pack(side="left", fill="both", expand=True)
         self.tenders_view = ttk.Frame(content)
         self.comp_view = CompetitorsView(content, self)
+
+        # Sidebar: full panel, or a thin strip with just the "›" arrow when collapsed.
+        self.side_full = tk.Frame(side, background=PANEL)
+        self.side_mini = tk.Frame(side, background=PANEL)
+        hide_row = tk.Frame(self.side_full, background=PANEL)
+        hide_row.pack(fill="x", padx=(0, SP1), pady=(SP1, 0))
+        self._arrow(hide_row, "‹", "Απόκρυψη μενού", lambda: self.set_sidebar(False)).pack(side="right")
+        self._arrow(self.side_mini, "›", "Εμφάνιση μενού", lambda: self.set_sidebar(True)).pack(
+            side="top", padx=SP1, pady=(SP1, 0))
+
         self.nav: dict[str, tk.Frame] = {}
         for key, title, sub in (("tenders", "Διαγωνισμοί", "Ανοιχτοί & πρόσφατοι"),
                                 ("competitors", "Ανταγωνιστές", "Ποιος πήρε κάθε δουλειά")):
             # Keyboard-reachable nav item: Tab focuses it (blue focus ring), Enter/Space opens it.
-            item = tk.Frame(side, background=PANEL, cursor="hand2", takefocus=1, highlightthickness=2,
+            item = tk.Frame(self.side_full, background=PANEL, cursor="hand2", takefocus=1, highlightthickness=2,
                             highlightbackground=PANEL, highlightcolor=BLUE_HI)
-            item.pack(fill="x", pady=(SP3 if key == "tenders" else SP1, 0))
+            item.pack(fill="x", pady=(0 if key == "tenders" else SP1, 0))
             bar_ = tk.Frame(item, background=PANEL, width=SP1)
             bar_.pack(side="left", fill="y")
             txt = tk.Frame(item, background=PANEL)
@@ -296,8 +306,9 @@ class App:
             item.bind("<space>", lambda e, k=key: self.show_view(k))
             item.parts = (item, txt, t1, t2, bar_)
             self.nav[key] = item
-        tk.Label(side, text="Πηγές: ΚΗΜΔΗΣ · TED · Διαύγεια", font=(FONT, FS_CAPTION), fg=MUTED, bg=PANEL,
-                 wraplength=170, justify="left").pack(side="bottom", anchor="w", padx=SP4, pady=SP3)
+        tk.Label(self.side_full, text="Πηγές: ΚΗΜΔΗΣ · TED · Διαύγεια", font=(FONT, FS_CAPTION), fg=MUTED,
+                 bg=PANEL, wraplength=170, justify="left").pack(side="bottom", anchor="w", padx=SP4, pady=SP3)
+        self.set_sidebar(not load_json(CONFIG_FILE, {}).get("sidebar_collapsed", False), save=False)
 
         bar = ttk.Frame(self.tenders_view, padding=(SP4, 0, SP4, SP2))
         bar.pack(fill="x")
@@ -351,6 +362,30 @@ class App:
         ttk.Button(btns, text="Άνοιγμα διακήρυξης", style="Accent.TButton", command=self.open_selected).pack(fill="x")
         ttk.Button(btns, text="Αντιγραφή link", command=self.copy_link).pack(fill="x", pady=SP2)
         self.show_view("tenders")
+
+    def _arrow(self, parent, glyph: str, hint: str, command) -> tk.Label:
+        """Small keyboard-reachable arrow button for collapsing/expanding the sidebar."""
+        b = tk.Label(parent, text=glyph, font=(FONT, FS_TITLE, "bold"), fg=MUTED, bg=PANEL, cursor="hand2",
+                     padx=SP2, pady=0, takefocus=1, highlightthickness=2, highlightbackground=PANEL,
+                     highlightcolor=BLUE_HI)
+        b.bind("<Button-1>", lambda e: command())
+        b.bind("<Return>", lambda e: command())
+        b.bind("<space>", lambda e: command())
+        b.bind("<Enter>", lambda e: b.configure(fg=TEXT, bg=RAISED))
+        b.bind("<Leave>", lambda e: b.configure(fg=MUTED, bg=PANEL))
+        return b
+
+    def set_sidebar(self, show: bool, save: bool = True) -> None:
+        if show:
+            self.side_mini.pack_forget()
+            self.side_full.pack(fill="y", expand=True)
+        else:
+            self.side_full.pack_forget()
+            self.side_mini.pack(fill="y", expand=True)
+        if save:
+            cfg = load_json(CONFIG_FILE, {})
+            cfg["sidebar_collapsed"] = not show
+            save_json(CONFIG_FILE, cfg)
 
     def show_view(self, key: str) -> None:
         self.view = key
@@ -747,8 +782,10 @@ class CompetitorsView(ttk.Frame):
             return
         W, H = c.winfo_width(), c.winfo_height()
         lh = self.body.metrics("linespace")
-        names = [self._short(x["name"]) for x in comps]
-        name_drop = int(max(self.body.measure(n) for n in names) * 0.5) + lh  # 30° labels
+        # 30° labels drop by width*sin30 + height*cos30: shorten names so they fit in ≤32% of the height.
+        max_label_w = max(lh * 4, (H * 0.32 - SP2 - lh * 0.9) * 2)
+        names = [self._fit(self._short(x["name"]), max_label_w) for x in comps]
+        name_drop = int(max(self.body.measure(n) for n in names) * 0.5 + lh * 0.9)
         left = self.body.measure("12,5M €") + 14
         top, bottom = lh * 1.6, H - min(name_drop + 8, int(H * 0.32))
         first_w = self.body.measure(names[0]) * 0.87 + lh * 0.5  # horizontal extent of the 30° label
@@ -794,6 +831,13 @@ class CompetitorsView(ttk.Frame):
         c.create_line(x0, bottom, x1, bottom, fill=MUTED)
         if self.hover is not None:
             self._tooltip()
+
+    def _fit(self, name: str, max_w: float) -> str:
+        if self.body.measure(name) <= max_w:
+            return name
+        while len(name) > 4 and self.body.measure(name + "…") > max_w:
+            name = name[:-1]
+        return name.rstrip(" …") + "…"
 
     def _short(self, name: str) -> str:
         return name if len(name) <= 20 else name[:19] + "…"

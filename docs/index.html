@@ -1,33 +1,45 @@
 <!doctype html><html lang="el"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>LED Display Radar</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>LEDit Radar</title>
 <style>
-:root{--bg:#f7f7f5;--fg:#1d1d1b;--muted:#6b6b66;--card:#fff;--line:#e4e4df;--accent:#c98a00;--new:#fff6dc;--red:#b42318}
-@media (prefers-color-scheme:dark){:root{--bg:#151514;--fg:#ececea;--muted:#9a9a94;--card:#1f1f1d;--line:#33332f;--accent:#f0b429;--new:#2c2615;--red:#f97066}}
-body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 system-ui,Segoe UI,sans-serif}
-main{max-width:1300px;margin:0 auto;padding:20px 16px}
-h1{font-size:22px;margin:0 0 4px} .sub{color:var(--muted);margin-bottom:14px}
-input{width:100%;max-width:420px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--fg);margin-bottom:12px}
-.wrap{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:10px}
+:root{color-scheme:dark;--bg:#000000;--card:#0e0e0e;--raised:#1a1a1a;--fg:#f2f2f2;--muted:#9a9a9a;--line:#2a2a2a;
+--accent:#2e5090;--accent-hi:#4a74c9;--on-accent:#ffffff;--new:#12264a;--red:#ff6b6b}
+@media (prefers-color-scheme:light){:root:where(:not([data-theme="dark"])){color-scheme:light;--bg:#f7f7f5;--card:#ffffff;
+--raised:#f0f0ee;--fg:#191919;--muted:#5f5f5f;--line:#e2e2df;--accent:#2e5090;--accent-hi:#2e5090;--new:#e8eefa;--red:#b42318}}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 "Segoe UI",system-ui,sans-serif}
+main{max-width:1300px;margin:0 auto;padding:24px 16px}
+h1{font-size:24px;line-height:1.3;letter-spacing:-.01em;margin:0 0 4px} .sub{color:var(--muted);margin-bottom:16px}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+input{width:100%;max-width:420px;padding:8px 12px;border:1px solid var(--line);border-radius:0;background:var(--raised);color:var(--fg);margin-bottom:12px;font:inherit}
+:focus-visible{outline:2px solid var(--accent-hi);outline-offset:2px}
+.wrap{overflow-x:auto;background:var(--card);border:1px solid var(--line)}
 table{border-collapse:collapse;width:100%;min-width:900px}
-th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
-th{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);cursor:pointer;user-select:none;position:sticky;top:0;background:var(--card)}
+th,td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);position:sticky;top:0;background:var(--raised)}
+th button{all:unset;cursor:pointer;display:inline-flex;gap:4px;align-items:center} th button:focus-visible{outline:2px solid var(--accent-hi);outline-offset:2px}
+th[aria-sort="ascending"] button::after{content:"▲";font-size:10px} th[aria-sort="descending"] button::after{content:"▼";font-size:10px}
 tr.new{background:var(--new)} a{color:var(--fg);font-weight:600;text-decoration:none} a:hover{text-decoration:underline}
 .meta{color:var(--muted);font-size:12px;margin-top:2px} .num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
-.badge{background:var(--accent);color:#000;border-radius:4px;padding:1px 6px;font-size:11px;font-weight:700;margin-right:6px}
+.badge{background:var(--accent);color:var(--on-accent);padding:1px 8px;font-size:12px;font-weight:700;margin-right:8px}
 .src{font-size:12px;color:var(--muted)} .soon{color:var(--red);font-weight:600} .late{color:var(--muted);text-decoration:line-through}
 </style></head><body><main>
-<h1>LED Display Radar</h1>
-<div class="sub">0 διαγωνισμοί · 0 νέοι · τελευταίες 90 μέρες ·
-μόνο ανοιχτοί · ενημέρωση 01/12/2026 14:55</div>
-<input id="q" placeholder="Φίλτρο (φορέας, περιοχή, λέξη...)">
+<h1>LEDit Radar</h1>
+<div class="sub">0 διαγωνισμοί για οθόνες LED · 0 νέοι · τελευταίες 90 μέρες ·
+μόνο ανοιχτοί · ενημέρωση 01/12/2026 14:08</div>
+<label for="q" class="sr-only">Φίλτρο διαγωνισμών</label>
+<input id="q" type="search" placeholder="Φίλτρο (φορέας, περιοχή, λέξη...)">
 <div class="wrap"><table id="t"><thead><tr>
-<th data-k="score">Πηγή</th><th>Τίτλος</th><th>Φορέας / Περιοχή</th><th data-k="budget">Προϋπ. (χ. ΦΠΑ)</th><th data-k="deadline">Λήξη</th>
+<th data-k="score" aria-sort="none"><button type="button">Πηγή</button></th><th>Τίτλος</th><th>Φορέας / Περιοχή</th>
+<th data-k="budget" class="num" aria-sort="none"><button type="button">Προϋπ. (χ. ΦΠΑ)</button></th>
+<th data-k="deadline" aria-sort="none"><button type="button">Λήξη</button></th>
 </tr></thead><tbody></tbody></table></div>
 </main><script>
 const tb=document.querySelector('#t tbody');
 document.getElementById('q').addEventListener('input',e=>{const q=e.target.value.toLowerCase();
 for(const r of tb.rows)r.style.display=r.textContent.toLowerCase().includes(q)?'':'none';});
-document.querySelectorAll('th[data-k]').forEach(th=>{let asc=false;th.onclick=()=>{asc=!asc;const k=th.dataset.k;
-const rs=[...tb.rows].sort((a,b)=>{let x=a.dataset[k],y=b.dataset[k];if(k!=='deadline'){x=+x;y=+y}
-return (x>y?1:x<y?-1:0)*(asc?1:-1)});rs.forEach(r=>tb.appendChild(r));}});
+const ths=[...document.querySelectorAll('th[data-k]')];
+ths.forEach(th=>th.querySelector('button').addEventListener('click',()=>{
+  const asc=th.getAttribute('aria-sort')!=='ascending',k=th.dataset.k;
+  ths.forEach(o=>o.setAttribute('aria-sort','none'));th.setAttribute('aria-sort',asc?'ascending':'descending');
+  const rs=[...tb.rows].sort((a,b)=>{let x=a.dataset[k],y=b.dataset[k];if(k!=='deadline'){x=+x;y=+y}
+  return (x>y?1:x<y?-1:0)*(asc?1:-1)});rs.forEach(r=>tb.appendChild(r));}));
 </script></body></html>

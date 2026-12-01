@@ -1,0 +1,41 @@
+name: LED tenders feed
+
+# Runs the tender search every 3 hours and publishes docs/tenders.json (+ docs/index.html).
+# Enable GitHub Pages: Settings -> Pages -> Deploy from branch -> main /docs
+on:
+  schedule:
+    - cron: "17 */3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: tenders-feed
+  cancel-in-progress: false
+
+jobs:
+  feed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Search ΚΗΜΔΗΣ + TED
+        run: python main_app.py --days 60 --feed docs
+
+      - name: Publish feed
+        run: |
+          git config user.name "led-radar-bot"
+          git config user.email "led-radar-bot@users.noreply.github.com"
+          git add docs
+          if git diff --cached --quiet; then
+            echo "No changes"
+          else
+            git commit -m "Update tenders feed"
+            git push
+          fi

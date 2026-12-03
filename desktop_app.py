@@ -135,6 +135,36 @@ def notify(title: str, message: str) -> None:
         pass
 
 
+_HICONS: list = []  # keep the icon handles alive for the life of the app
+
+
+def sharp_window_icon(win: tk.Misc, ico: Path) -> None:
+    """Set the taskbar / Alt-Tab / title-bar icon straight through Win32.
+
+    Tk's own .ico loader uses the *last* image in the file as the large icon and
+    stretches it, which blurs at 125-200 % display scaling. LoadImageW instead picks
+    the frame that best matches the exact pixel size Windows asks for.
+    """
+    if sys.platform != "win32" or not ico.exists():
+        return
+    try:
+        import ctypes
+        u = ctypes.windll.user32
+        u.LoadImageW.restype = ctypes.c_void_p
+        u.LoadImageW.argtypes = [ctypes.c_void_p, ctypes.c_wchar_p, ctypes.c_uint, ctypes.c_int, ctypes.c_int, ctypes.c_uint]
+        u.SendMessageW.argtypes = [ctypes.c_void_p, ctypes.c_uint, ctypes.c_void_p, ctypes.c_void_p]
+        win.update_idletasks()
+        hwnd = u.GetParent(win.winfo_id())
+        for which, metric in ((1, 11), (0, 49)):  # ICON_BIG <- SM_CXICON, ICON_SMALL <- SM_CXSMICON
+            n = u.GetSystemMetrics(metric)
+            h = u.LoadImageW(None, str(ico), 1, n, n, 0x10)  # IMAGE_ICON, LR_LOADFROMFILE
+            if h:
+                _HICONS.append(h)
+                u.SendMessageW(hwnd, 0x80, which, h)  # WM_SETICON
+    except Exception:
+        pass
+
+
 def dark_title_bar(win: tk.Misc) -> None:
     """Black Windows title bar (Windows 10 20H1+ / 11)."""
     if sys.platform != "win32":
@@ -257,7 +287,9 @@ class App:
         self.sort = {"open": ("deadline", False), "recent": ("deadline", True)}
         self.updated = ""
         self.images = {k: load_image(f) for k, f in
-                       (("header", "ledit_radar_header.png"), ("icon", "ledit_icon.png"))}
+                       (("header", "ledit_radar_header.png"),)}
+        # one hand-sized image per icon size, so Windows never blurs a big image down for the taskbar
+        self.icons = [i for i in (load_image(f"ledit_icon_{n}.png") for n in (256, 48, 32, 24, 16)) if i]
 
         root.title(APP_NAME)
         root.configure(background=BG)
@@ -274,16 +306,21 @@ class App:
         w, h = min(int(sw * 0.88), 1900), min(int(sh * 0.82), 1050)
         root.geometry(f"{w}x{h}+{(sw - w) // 2}+{(sh - h) // 3}")
         root.minsize(860, 500)
-        if self.images["icon"]:
-            root.iconphoto(True, self.images["icon"])
-        if (ASSETS / "ledit.ico").exists():
+        ico = ASSETS / "ledit.ico"
+        if sys.platform == "win32" and ico.exists():
+            # Windows: hand over the .ico so it picks the exact pixel size for the
+            # taskbar / Alt-Tab at any display scaling (photo icons get rescaled and blur).
             try:
-                root.iconbitmap(default=str(ASSETS / "ledit.ico"))
+                root.iconbitmap(str(ico))
+                root.iconbitmap(default=str(ico))
             except Exception:
                 pass
+        elif self.icons:
+            root.iconphoto(True, *self.icons)
         self._style()
         self._build()
         dark_title_bar(root)
+        sharp_window_icon(root, ASSETS / "ledit.ico")
 
         cached = load_json(CACHE_FILE, None)
         if cached:

@@ -76,6 +76,10 @@ DISPLAY_CPVS = {
     "32321200-1": "Οπτικοακουστικός εξοπλισμός",
     "32322000-6": "Εξοπλισμός πολυμέσων",
     "31712341-2": "Δίοδοι εκπομπής φωτός (LED)",
+    # Sports: scoreboards / timing often hide inside "sports facility upgrade" tenders (only the item
+    # descriptions say "ηλεκτρονικός πίνακας αποτελεσμάτων και χρονομέτρων"); the scoring reads those.
+    "31711200-5": "Ηλεκτρονικοί πίνακες γηπέδων",
+    "37415000-0": "Αθλητικός εξοπλισμός",
 }
 
 
@@ -571,6 +575,7 @@ def write_feed(tenders: list[Tender], out_dir: Path, args) -> None:
             "deadline": t.deadline.isoformat() if t.deadline else None,
             "published": t.published.isoformat() if t.published else None,
             "score": t.score, "reasons": t.reasons, "first_seen": first_seen,
+            "category": "timing" if t.reasons[:1] in (["σύστημα χρονομέτρησης"], ["shot clock"]) else "led",
         }
 
     open_t = [t for t in tenders if t.is_open]

@@ -12,6 +12,7 @@ Run via:  python main_app.py --competitors [--since 2023-01-01]
 
 from __future__ import annotations
 
+import base64
 import csv
 import html
 import json
@@ -30,12 +31,18 @@ DIAVGEIA_DOC = "https://diavgeia.gov.gr/decision/view/{ada}"
 ORG_CACHE = HERE / "diavgeia_orgs_cache.json"
 OUT_HTML = HERE / "competitors.html"
 OUT_CSV = HERE / "competitors.csv"
+LOGO_DIR = HERE / "assets" / "logos"  # <ΑΦΜ>_<h>.png tiles, made by tools/logo_tiles.py
 
 AWARD_TYPES = {"Δ.1": "Ανάθεση", "Δ.2.2": "Κατακύρωση"}
 # Διαύγεια matches word forms (οθόνη = οθόνης = οθονών); the local filter does the precision work.
 SUBJECT_TERMS = ["LED", "οθόνη", "video wall", "videowall", "γιγαντοοθόνη", "επιγραφή",
                  "μεταβλητών μηνυμάτων", "πίνακα αποτελεσμάτων", "scoreboard"]
 WINDOW_DAYS = 180  # Διαύγεια caps a search at ~6 months
+# Amounts typed wrongly in Διαύγεια, checked against the decision PDF: ΑΔΑ -> correct amount (€).
+AMOUNT_FIXES = {
+    "ΡΒΝ0ΩΕΚ-07Ι": 11966.00,  # Δήμος Καλλιθέας / Quince: PDF says 11.966,00 €, typed "11.966.00" -> 1.196.600
+}
+DIRECT_AWARD_MAX = 37200  # 30.000 € + 24% ΦΠΑ: ceiling of a direct award (ν. 4412/2016 άρθρο 118)
 PAGE_SIZE = 500
 
 
@@ -57,6 +64,22 @@ def clean_name(raw: str) -> str:
     # Sole traders come as "ΕΠΩΝΥΜΟ,,ΟΝΟΜΑ,ΠΑΤΡΩΝΥΜΟ"; companies as a plain name.
     parts = [p.strip() for p in (raw or "").split(",") if p.strip()]
     return " ".join(parts) if len(parts) > 1 and "," in raw else (raw or "").strip()
+
+
+def fix_amount(ada: str, dtype: str, amount: float | None) -> float | None:
+    """Correct amounts mistyped in Διαύγεια.
+
+    Clerks sometimes write the cents with a dot ("11.966.00"), which Διαύγεια stores as 1.196.600 - a
+    100x error. Besides the hand-checked AMOUNT_FIXES, a direct award (Δ.1) of 1M+ with no cents whose
+    hundredth is a legal direct-award amount is taken to be that typo.
+    """
+    if ada in AMOUNT_FIXES:
+        return AMOUNT_FIXES[ada]
+    if (amount and dtype == "Δ.1" and amount >= 1_000_000 and float(amount).is_integer()
+            and amount / 100 <= DIRECT_AWARD_MAX):
+        log(f"   ! {ada}: ποσό {amount:,.0f} € μοιάζει με λάθος πληκτρολόγησης -> {amount / 100:,.2f} €")
+        return amount / 100
+    return amount
 
 
 def org_names(ids: set[str]) -> dict[str, str]:
@@ -121,7 +144,7 @@ def fetch_awards(since: date, min_score: int) -> list[Award]:
         persons = [p for p in (extra.get("person") or []) if p.get("afm") or p.get("name")]
         if not persons:
             continue
-        amount = (extra.get("awardAmount") or {}).get("amount")
+        amount = fix_amount(x["ada"], x.get("decisionTypeId", ""), (extra.get("awardAmount") or {}).get("amount"))
         share = amount / len(persons) if amount else None  # consortium: split evenly
         issued = datetime.fromtimestamp((x.get("issueDate") or 0) / 1000).date()
         for p in persons:
@@ -179,6 +202,18 @@ def write_csv(awards: list[Award]) -> None:
                         a.ada, DIAVGEIA_DOC.format(ada=a.ada)])
 
 
+def logo_uris(afms: set[str]) -> dict[str, list]:
+    """{ΑΦΜ: [data-URI, width, height]} for the companies we have a logo tile for (embedded: the page is one file)."""
+    out = {}
+    for afm in sorted(a for a in afms if a):
+        p = LOGO_DIR / f"{afm}_42.png"
+        if p.exists():
+            png = p.read_bytes()
+            w, h = int.from_bytes(png[16:20], "big"), int.from_bytes(png[20:24], "big")  # IHDR
+            out[afm] = ["data:image/png;base64," + base64.b64encode(png).decode("ascii"), w, h]
+    return out
+
+
 def write_html(rows: list[dict], awards: list[Award], since: date) -> None:
     total = sum(r["total"] for r in rows)
     no_amount = sum(1 for a in awards if not a.amount)
@@ -186,6 +221,7 @@ def write_html(rows: list[dict], awards: list[Award], since: date) -> None:
     page = PAGE_TEMPLATE
     for k, v in {
         "__DATA__": data,
+        "__LOGOS__": json.dumps(logo_uris({r["afm"] for r in rows})),
         "__SINCE__": since.strftime("%d/%m/%Y"),
         "__UPDATED__": datetime.now().strftime("%d/%m/%Y %H:%M"),
         "__JOBS__": str(len(awards)),
@@ -193,7 +229,7 @@ def write_html(rows: list[dict], awards: list[Award], since: date) -> None:
         "__TOTAL__": f"{total:,.0f} €".replace(",", "."),
         "__NOAMOUNT__": str(no_amount),
     }.items():
-        page = page.replace(k, html.escape(v) if k != "__DATA__" else v)
+        page = page.replace(k, html.escape(v) if k not in ("__DATA__", "__LOGOS__") else v)
     OUT_HTML.write_text(page, encoding="utf-8")
 
 
@@ -272,6 +308,10 @@ tbody tr.c{cursor:pointer}tbody tr.c:hover,tbody tr.c.sel{background:var(--sel)}
 #detail h3{margin:0 0 4px;font-size:16px}#detail ul{list-style:none;margin:12px 0 0;padding:0}
 #detail li{padding:8px 0;border-top:1px solid var(--line)}
 .note{color:var(--text-secondary);font-size:12px;margin-top:8px}
+img.logo{display:block;box-sizing:content-box;height:20px;width:auto;max-width:120px;object-fit:contain;
+background:#eceef2;padding:4px 8px;border-radius:6px}
+#detail h3{display:flex;align-items:center;gap:12px}#detail h3 img.logo{height:28px}
+svg .card{fill:#eceef2}
 </style></head><body><main>
 <h1>Ποιοι παίρνουν τις δουλειές οθονών LED</h1>
 <p class="sub">Αναθέσεις & κατακυρώσεις από τη Διαύγεια για οθόνες LED, video walls, γιγαντοοθόνες, πινακίδες/επιγραφές LED,
@@ -279,7 +319,7 @@ tbody tr.c{cursor:pointer}tbody tr.c:hover,tbody tr.c.sel{background:var(--sel)}
 <div class="tiles">
 <div class="tile"><b>__COMPANIES__</b><span>εταιρείες</span></div>
 <div class="tile"><b>__JOBS__</b><span>αναθέσεις</span></div>
-<div class="tile"><b>__TOTAL__</b><span>συνολική αξία (χωρίς ΦΠΑ, όπως δηλώθηκε)</span></div>
+<div class="tile"><b>__TOTAL__</b><span>συνολική αξία, όπως δηλώθηκε στη Διαύγεια (με ή χωρίς ΦΠΑ)</span></div>
 </div>
 <div class="card">
 <div class="controls"><h2 id="ctitle">Top εταιρείες</h2>
@@ -301,6 +341,8 @@ tbody tr.c{cursor:pointer}tbody tr.c:hover,tbody tr.c.sel{background:var(--sel)}
 <div id="tip"></div>
 </main><script>
 const DATA=__DATA__;
+const LOGOS=__LOGOS__;  // ΑΦΜ -> [data URI, w, h]: the logo replaces the company name where we have one
+const logoImg=r=>{const L=LOGOS[r.afm];return L?`<img class="logo" src="${L[0]}" alt="${esc(r.name)}" title="${esc(r.name)}">`:''};
 const eur=v=>v?new Intl.NumberFormat('el-GR',{maximumFractionDigits:0}).format(v)+' €':'—';
 const num=v=>new Intl.NumberFormat('el-GR').format(v);
 const fdate=s=>s.split('-').reverse().join('/');
@@ -324,9 +366,11 @@ function drawChart(){
     s+=`<line x1="${xx}" x2="${xx}" y1="${top-6}" y2="${H}" stroke="var(--grid)" stroke-width="1"/>`;
     s+=`<text x="${xx}" y="12" text-anchor="${i===0?'start':i===4?'end':'middle'}">${short(v)}</text>`}
   rows.forEach((r,i)=>{const y=top+i*rowH,w=Math.max(2,x(r[metric])-labelW),nm=r.name.length>(narrow?22:40)?r.name.slice(0,narrow?21:39)+'…':r.name;
-    const key=r.afm||r.name;
-    s+=`<g class="row${sel===key?' sel':''}" data-key="${esc(key)}"><rect class="hit" x="0" y="${y}" width="${W}" height="${rowH}"/>`+
-       `<text class="name" x="${labelW-10}" y="${y+rowH/2+4}" text-anchor="end">${esc(nm)}</text>`+
+    const key=r.afm||r.name,L=LOGOS[r.afm],lh=rowH-10,lw=L?Math.min(L[1]*lh/L[2],labelW-30):0;
+    const label=L?`<rect class="card" x="${labelW-18-lw}" y="${y+1}" width="${lw+12}" height="${rowH-2}" rx="5"/>`+
+       `<image href="${L[0]}" x="${labelW-12-lw}" y="${y+5}" width="${lw}" height="${lh}" preserveAspectRatio="xMidYMid meet"/>`:
+       `<text class="name" x="${labelW-10}" y="${y+rowH/2+4}" text-anchor="end">${esc(nm)}</text>`;
+    s+=`<g class="row${sel===key?' sel':''}" data-key="${esc(key)}"><rect class="hit" x="0" y="${y}" width="${W}" height="${rowH}"/>`+label+
        `<path class="bar" d="M${labelW},${y+(rowH-barH)/2} h${Math.max(0,w-4)} a4,4 0 0 1 4,4 v${barH-8} a4,4 0 0 1 -4,4 h-${Math.max(0,w-4)} z"/></g>`});
   s+=`<line x1="${labelW}" x2="${labelW}" y1="${top-6}" y2="${H}" stroke="var(--text-secondary)" stroke-width="1"/></svg>`;
   el.innerHTML=s;
@@ -339,14 +383,14 @@ function drawChart(){
 }
 
 function select(key,scroll){sel=key;const r=DATA.find(d=>(d.afm||d.name)===key);const d=document.getElementById('detail');
-  d.hidden=false;d.innerHTML=`<h3>${esc(r.name)}</h3><div class="muted">ΑΦΜ ${esc(r.afm||'—')} · ${r.jobs} δουλειές · ${eur(r.total)} · ${r.buyers} φορείς</div><ul>`+
+  d.hidden=false;d.innerHTML=`<h3>${logoImg(r)}<span>${esc(r.name)}</span></h3><div class="muted">ΑΦΜ ${esc(r.afm||'—')} · ${r.jobs} δουλειές · ${eur(r.total)} · ${r.buyers} φορείς</div><ul>`+
    r.items.map(i=>`<li><a href="${esc(i.url)}" target="_blank" rel="noopener">${esc(i.subject)}</a><div class="muted">${fdate(i.date)} · ${esc(i.org)} · ${esc(i.type)} · ${eur(i.amount)}</div></li>`).join('')+'</ul>';
   drawChart();drawTable();if(scroll)d.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'nearest'})}
 
 function drawTable(){const q=document.getElementById('q').value.toLowerCase();
   const rows=DATA.filter(r=>!q||(r.name+' '+r.afm+' '+r.topBuyers.join(' ')).toLowerCase().includes(q))
    .sort((a,b)=>{let x=a[sortK],y=b[sortK];if(typeof x==='string')return x.localeCompare(y,'el')*(sortAsc?1:-1);return(x-y)*(sortAsc?1:-1)});
-  document.getElementById('tb').innerHTML=rows.map(r=>{const k=r.afm||r.name;return `<tr class="c${sel===k?' sel':''}" data-key="${esc(k)}" tabindex="0"><td>${esc(r.name)}</td><td>${esc(r.afm)}</td>`+
+  document.getElementById('tb').innerHTML=rows.map(r=>{const k=r.afm||r.name;return `<tr class="c${sel===k?' sel':''}" data-key="${esc(k)}" tabindex="0"><td>${LOGOS[r.afm]?logoImg(r):esc(r.name)}</td><td>${esc(r.afm)}</td>`+
    `<td class="n">${r.jobs}</td><td class="n">${eur(r.total)}</td><td class="n">${r.buyers}</td><td>${fdate(r.last)}</td><td class="muted">${esc(r.topBuyers.join(' · '))}</td></tr>`}).join('');
   document.querySelectorAll('#tb tr').forEach(tr=>{tr.onclick=()=>select(tr.dataset.key,true);
     tr.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();select(tr.dataset.key,true)}}})}

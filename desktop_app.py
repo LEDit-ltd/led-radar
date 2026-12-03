@@ -41,6 +41,8 @@ NOTIFIED_FILE = DATA_DIR / "notified.json"
 CACHE_FILE = DATA_DIR / "last_feed.json"
 BASE_DIR = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))  # PyInstaller-aware
 ASSETS = BASE_DIR / "assets"
+LOGO_DIR = ASSETS / "logos"  # competitor logo tiles <ΑΦΜ>_<h>.png, made by tools/logo_tiles.py
+LOGO_SIZES = (64, 52, 42, 34, 28, 22, 18)  # logo heights, largest first (= tools/logo_tiles.py SIZES)
 LOCAL_FEED = Path(__file__).resolve().parent / "docs" / "tenders.json"
 
 # Black theme, LEDit blue from the logo
@@ -60,6 +62,11 @@ BAR = "#4a74c9"         # 4.27:1
 BAR_DIM = "#3f62a6"     # 3.23:1 (other companies while one is selected)
 BAR_SEL = "#8fb0ee"     # selected / hovered column
 BAR_HOVER = "#b9cff5"   # hovered job segment
+# Company cards under the chart: every logo sits on the same light card (logos are made for it)
+CARD = "#eceef2"
+CARD_INK = "#22242a"    # company name on a card without logo (14.6:1)
+CARD_HOVER = "#ffffff"
+STRIPE = "#151515"      # every other table row
 FONT = "Segoe UI"
 # Type scale (pt): caption 9 · body 10 · section 12 · tile 14 · title 18 · splash 34
 FS_CAPTION, FS_BODY, FS_SECTION, FS_TILE, FS_TITLE, FS_SPLASH = 9, 10, 12, 14, 18, 34
@@ -98,6 +105,74 @@ def fetch_feed(url: str) -> dict:
         return json.loads(r.read().decode("utf-8"))
 
 
+# ------------------------------------------------------------------ tender PDFs (saved locally)
+
+def documents_dir() -> Path:
+    """The user's real Documents folder (follows OneDrive / folder redirection)."""
+    if sys.platform == "win32":
+        try:
+            import ctypes
+            buf = ctypes.create_unicode_buffer(260)
+            if ctypes.windll.shell32.SHGetFolderPathW(None, 5, None, 0, buf) == 0 and buf.value:  # CSIDL_PERSONAL
+                return Path(buf.value)
+        except Exception:
+            pass
+    return Path.home() / "Documents"
+
+
+PDF_DIR = documents_dir() / APP_NAME / "Διακηρύξεις"
+
+
+def is_pdf_link(it: dict) -> bool:
+    return "/notice/attachment/" in (it.get("url") or "")
+
+
+def pdf_name(it: dict) -> str:
+    """'2026-12-04 – ΥΠΟΥΡΓΕΙΟ ΕΘΝΙΚΗΣ ΑΜΥΝΑΣ – 26PROC020320947.pdf' - sorts by deadline in Explorer."""
+    d = parse_dt(it.get("deadline")) or parse_dt(it.get("published"))
+    who = " ".join((it.get("authority") or "").split())
+    who = "".join("-" if ch in '<>:"/\\|?*' or ord(ch) < 32 else ch for ch in who)[:70].strip(" .")
+    parts = [d.strftime("%Y-%m-%d") if d else "", who, it["ref"]]
+    return " – ".join(p for p in parts if p) + ".pdf"
+
+
+def saved_pdf(it: dict) -> Path | None:
+    if not PDF_DIR.exists():
+        return None
+    return next(iter(sorted(PDF_DIR.glob(f"*{it['ref']}.pdf"))), None)
+
+
+def download_pdf(it: dict) -> Path:
+    """Fetch the tender PDF from ΚΗΜΔΗΣ straight into PDF_DIR (no browser involved)."""
+    PDF_DIR.mkdir(parents=True, exist_ok=True)
+    target = PDF_DIR / pdf_name(it)
+    part = target.with_suffix(".part")
+    last: Exception | None = None
+    for attempt in range(3):
+        try:
+            req = urllib.request.Request(it["url"], headers={"User-Agent": f"{APP_NAME}/1.2"})
+            with urllib.request.urlopen(req, timeout=60) as r:
+                data = r.read()
+            if not data.startswith(b"%PDF"):
+                raise ValueError("ο διακομιστής δεν έστειλε PDF")
+            part.write_bytes(data)
+            part.replace(target)
+            return target
+        except Exception as e:  # network blips, 429 rate limit...
+            last = e
+            if attempt < 2:
+                threading.Event().wait(2 * (attempt + 1))
+    part.unlink(missing_ok=True)
+    raise last
+
+
+def open_path(path: Path) -> None:
+    if sys.platform == "win32":
+        os.startfile(str(path))  # default PDF viewer / Explorer
+    else:
+        webbrowser.open(path.as_uri())
+
+
 # ------------------------------------------------------------------ helpers
 
 def parse_dt(s: str | None) -> datetime | None:
@@ -111,6 +186,30 @@ def parse_dt(s: str | None) -> datetime | None:
 
 def money(v) -> str:
     return f"{v:,.0f} €".replace(",", ".") if v else "—"
+
+
+# Legal-form words that end the useful part of a Greek company name ("ΤΕΛΜΑΚΟ ΑΕ ΠΑΡΑΓΩΓΗ ΚΑΙ..." -> "ΤΕΛΜΑΚΟ").
+_LEGAL = {"ΑΕ", "ΑΝ", "ΑΕΒΕ", "ΑΒΕΕ", "ΑΕΕ", "ΕΠΕ", "ΙΚΕ", "ΟΕ", "ΕΕ", "ΜΟΝΟΠΡΟΣΩΠΗ", "ΙΔΙΩΤΙΚΗ", "ΑΝΩΝΥΜΗ",
+          "ΟΜΟΡΡΥΘΜΗ", "ΕΤΕΡΟΡΡΥΘΜΗ", "ΕΤΑΙΡΕΙΑ", "ΕΤΑΙΡΙΑ", "PRIVATE", "SRL", "LTD"}
+_LOOKALIKE = str.maketrans("ABEHIKMNOPTXYZ", "ΑΒΕΗΙΚΜΝΟΡΤΧΥΖ")  # Latin letters typed inside Greek names
+
+
+def short_name(name: str) -> str:
+    """Company name without legal form and trading description, e.g. for chart cards and tables."""
+    name = (name or "").split("||")[-1].strip()
+    words = name.split()
+    norm = [w.replace(".", "").upper().translate(_LOOKALIKE) for w in words]
+    for i in range(1, len(words)):
+        w = norm[i]
+        letters = ""  # legal forms written as single letters: "Ι Κ Ε", "Ε Ε", "Α.Ε."
+        for x in norm[i:]:
+            if len(x) != 1:
+                break
+            letters += x
+        if (w in _LEGAL or words[i].startswith("(") or letters in _LEGAL
+                or (w in ("ΚΑΙ", "Κ") and i + 1 < len(norm) and norm[i + 1] == "ΣΙΑ")):
+            return " ".join(words[:i]).rstrip(" -,")
+    return name
 
 
 def notify(title: str, message: str) -> None:
@@ -476,6 +575,9 @@ class App:
         btns.pack(side="right", padx=(SP3, 0))
         ttk.Button(btns, text="Άνοιγμα διακήρυξης", style="Accent.TButton", command=self.open_selected).pack(fill="x")
         ttk.Button(btns, text="Αντιγραφή link", command=self.copy_link).pack(fill="x", pady=SP2)
+        folder_btn = ttk.Button(btns, text="Φάκελος PDF", command=self.open_pdf_folder)
+        folder_btn.pack(fill="x")
+        Tooltip(folder_btn, f"Οι διακηρύξεις αποθηκεύονται στο:\n{PDF_DIR}")
         self.show_view("tenders")
         hand_cursors(self.root)
 
@@ -704,21 +806,66 @@ class App:
             self.detail.insert("end", it["title"] + "\n")
             self.detail.insert("end", f"{it['authority']} · {it.get('region') or ''}\n")
             self.detail.insert("end", f"{it.get('procedure') or ''} · {it['source']} {it['ref']} · "
-                                      f"Προϋπ.: {money(it.get('budget'))}\n{it['url']}")
+                                      f"Προϋπ.: {money(it.get('budget'))}\n")
+            have = saved_pdf(it) if is_pdf_link(it) else None
+            self.detail.insert("end", f"Αποθηκευμένη: {have}" if have else it["url"])
         else:
             self.detail.insert("end", "Επίλεξε έναν διαγωνισμό για λεπτομέρειες · διπλό κλικ ανοίγει τη διακήρυξη.")
         self.detail.configure(state="disabled")
 
     def mark_seen(self, ids) -> None:
-        self.seen |= set(ids)
+        ids = set(ids)
+        if ids <= self.seen:  # nothing new: skip the re-render (keeps the status line as it is)
+            return
+        self.seen |= ids
         save_json(SEEN_FILE, sorted(self.seen))
         self.render()
 
     def open_selected(self) -> None:
         it = self._selected()
-        if it:
+        if not it:
+            return
+        self.mark_seen([it["id"]])
+        if not is_pdf_link(it):  # TED notices are web pages
             webbrowser.open(it["url"])
-            self.mark_seen([it["id"]])
+            return
+        have = saved_pdf(it)
+        if have:  # downloaded before: open the local copy, no internet needed
+            open_path(have)
+            return
+        self._downloading = getattr(self, "_downloading", set())
+        if it["ref"] in self._downloading:
+            return
+        self._downloading.add(it["ref"])
+        before = self.status.cget("text")
+        self.status.configure(text=f"Λήψη διακήρυξης {it['ref']}…")
+        self.root.configure(cursor="watch")
+
+        def done(path=None, err=None):
+            self._downloading.discard(it["ref"])
+            if not self._downloading:
+                self.root.configure(cursor="")
+            self.status.configure(text=before)
+            if path:
+                open_path(path)
+                self.show_detail()
+            elif messagebox.askyesno(APP_NAME, "Δεν ήταν δυνατή η λήψη της διακήρυξης.\n\n"
+                                     f"{err}\n\nΝα ανοίξει στον browser;", parent=self.root):
+                webbrowser.open(it["url"])
+
+        def work():
+            try:
+                path = download_pdf(it)
+                self.root.after(0, lambda: done(path=path))
+            except Exception as e:
+                msg = str(e)
+                self.root.after(0, lambda: done(err=msg))
+
+        threading.Thread(target=work, daemon=True).start()
+
+    def open_pdf_folder(self) -> None:
+        PDF_DIR.mkdir(parents=True, exist_ok=True)
+        open_path(PDF_DIR)
 
     def copy_link(self) -> None:
         it = self._selected()
@@ -741,7 +888,7 @@ class App:
 
 
 COMP_CACHE_FILE = DATA_DIR / "last_competitors.json"
-JOB_COLUMNS = [("date", "Ημ/νία", "30/11/2026"), ("company", "Εταιρεία", "x" * 24),
+JOB_COLUMNS = [("date", "Ημ/νία", "30/11/2026"), ("company", "Εταιρεία", "x" * 20),
                ("subject", "Δουλειά", "x" * 40), ("org", "Φορέας", "x" * 20), ("amount", "Ποσό (€)", "1.234.567 €")]
 
 
@@ -776,8 +923,10 @@ class CompetitorsView(ttk.Frame):
         self.cols: list = []
         self.segs: list = []
         self._mx = self._my = 0
+        self._logos: dict[tuple[str, int], tk.PhotoImage | None] = {}
         self.body = tkfont.Font(family=FONT, size=FS_BODY)
         self.bold = tkfont.Font(family=FONT, size=FS_BODY, weight="bold")
+        self.card_font = tkfont.Font(family=FONT, size=FS_CAPTION - 1, weight="bold")
         self._build()
 
     # -- layout ----------------------------------------------------------------
@@ -786,7 +935,7 @@ class CompetitorsView(ttk.Frame):
         tiles.pack(fill="x")
         self.tile_vals = {}
         for key, label in (("companies", "εταιρείες"), ("jobs", "δουλειές (αναθέσεις)"),
-                           ("total", "συνολική αξία, χωρίς ΦΠΑ")):
+                           ("total", "συνολική αξία, όπως δηλώθηκε")):
             t = tk.Frame(tiles, background=RAISED, highlightthickness=1, highlightbackground=LINE)
             t.pack(side="left", padx=(0, SP3), ipadx=SP2, ipady=0)
             v = tk.Label(t, text="—", font=(FONT, FS_TILE, "bold"), fg=TEXT, bg=RAISED, anchor="w")
@@ -825,9 +974,8 @@ class CompetitorsView(ttk.Frame):
         left = tk.Frame(panes, background=PANEL, highlightthickness=1, highlightbackground=LINE)
         self.chart_title = tk.Label(left, text="", font=(FONT, FS_SECTION, "bold"), fg=TEXT, bg=PANEL, anchor="w")
         self.chart_title.pack(fill="x", padx=SP3, pady=(SP2, 0))
-        tk.Label(left, text="Στήλη = εταιρεία · κάθε κομμάτι = μία δουλειά και τα χρήματά της · πάνω: το σύνολο · "
-                            "ποντίκι πάνω σε κομμάτι = η δουλειά · κλικ σε στήλη = όλες οι δουλειές της από κάτω",
-                 font=(FONT, FS_CAPTION), fg=MUTED, bg=PANEL, anchor="w", justify="left", wraplength=1400).pack(fill="x", padx=SP3)
+        tk.Label(left, text="Κάθε κομμάτι της στήλης = μία δουλειά · κλικ σε εταιρεία για τις δουλειές της",
+                 font=(FONT, FS_CAPTION), fg=MUTED, bg=PANEL, anchor="w").pack(fill="x", padx=SP3)
         self.canvas = tk.Canvas(left, background=PANEL, highlightthickness=0, cursor="hand2")
         self.canvas.pack(fill="both", expand=True, padx=SP2, pady=SP2)
         self.canvas.bind("<Configure>", lambda e: self.draw())
@@ -836,17 +984,26 @@ class CompetitorsView(ttk.Frame):
         self.canvas.bind("<Button-1>", self.on_click)
 
         right = ttk.Frame(panes)
-        self.jobs_title = ttk.Label(right, text="", font=(FONT, FS_SECTION, "bold"))
-        self.jobs_title.pack(fill="x", pady=(SP3, SP2))
+        title_row = ttk.Frame(right)
+        title_row.pack(fill="x", pady=(SP3, SP2))
+        self.title_logo = tk.Label(title_row, background=CARD, padx=SP2, pady=SP1)  # shown when a company is selected
+        self.jobs_title = ttk.Label(title_row, text="", font=(FONT, FS_SECTION, "bold"))
+        self.jobs_title.pack(side="left", fill="x")
         tf = ttk.Frame(right)
         tf.pack(fill="both", expand=True)
-        self.tree = ttk.Treeview(tf, columns=[c[0] for c in JOB_COLUMNS], show="headings", selectmode="browse")
+        ttk.Style().configure("Jobs.Treeview", rowheight=self.app.row_height + SP2)  # a bit more air per row
+        self.tree = ttk.Treeview(tf, columns=[c[0] for c in JOB_COLUMNS], show="headings", selectmode="browse",
+                                 style="Jobs.Treeview")
         pad = self.body.measure("00")
+        self._job_min_w = {}
         for cid, head, sample in JOB_COLUMNS:
             w = max(self.bold.measure(head), self.body.measure(sample)) + pad
-            self.tree.heading(cid, text=head, command=lambda c=cid: self.sort_jobs(c))
-            self.tree.column(cid, width=w, minwidth=min(w, 80), stretch=cid in ("company", "subject"),
-                             anchor="e" if cid == "amount" else "w")
+            self._job_min_w[cid] = w
+            anchor = "e" if cid == "amount" else "w"
+            self.tree.heading(cid, text=head, anchor=anchor, command=lambda c=cid: self.sort_jobs(c))
+            self.tree.column(cid, width=w, minwidth=min(w, 80), stretch=False, anchor=anchor)
+        self.tree.tag_configure("odd", background=STRIPE)  # zebra rows (before row_hover, so hover wins)
+        self.tree.bind("<Configure>", lambda e: self._size_job_columns(e.width), add="+")
         vs = ttk.Scrollbar(tf, orient="vertical", command=self.tree.yview)
         self.tree.configure(yscrollcommand=vs.set)
         self.tree.pack(side="left", fill="both", expand=True)
@@ -920,6 +1077,51 @@ class CompetitorsView(ttk.Frame):
     def key_of(self, c: dict) -> str:
         return c.get("afm") or c.get("name", "")
 
+    def logo(self, afm: str | None, h: int = LOGO_SIZES[0]) -> tk.PhotoImage | None:
+        """Company logo tile assets/logos/<ΑΦΜ>_<h>.png (made by tools/logo_tiles.py), or None."""
+        if not afm:
+            return None
+        key = (afm, h)
+        if key not in self._logos:
+            path = LOGO_DIR / f"{afm}_{h}.png"
+            try:
+                self._logos[key] = tk.PhotoImage(file=str(path)) if path.exists() else None
+            except tk.TclError:
+                self._logos[key] = None
+        return self._logos[key]
+
+    def _card_logo(self, afm: str | None, max_w: float, max_h: float) -> tk.PhotoImage | None:
+        """Largest logo size that fits inside a company card's content box."""
+        for h in LOGO_SIZES:
+            img = self.logo(afm, h) if h <= max_h else None
+            if img is not None and img.width() <= max_w:
+                return img
+        return None
+
+    def _two_lines(self, text: str, max_w: float) -> str:
+        """Wrap a name into at most two lines of max_w px (caption font), ellipsis if it is longer."""
+        f, lines, words = self.card_font, [], text.split()
+
+        def clip(s: str) -> str:
+            while len(s) > 1 and f.measure(s + "…") > max_w:
+                s = s[:-1]
+            return s.rstrip() + "…"
+
+        while words and len(lines) < 2:
+            line = words.pop(0)
+            while words and f.measure(line + " " + words[0]) <= max_w:
+                line += " " + words.pop(0)
+            lines.append(clip(line) if f.measure(line) > max_w else line)
+        if words and not lines[-1].endswith("…"):
+            lines[-1] = clip(lines[-1])
+        return "\n".join(lines)
+
+    @staticmethod
+    def _round_rect(c: tk.Canvas, x0, y0, x1, y1, r, **kw) -> int:
+        pts = [x0 + r, y0, x1 - r, y0, x1, y0, x1, y0 + r, x1, y1 - r, x1, y1, x1 - r, y1,
+               x0 + r, y1, x0, y1, x0, y1 - r, x0, y0 + r, x0, y0]
+        return c.create_polygon(pts, smooth=True, **kw)
+
     def set_metric(self, m: str) -> None:
         self.metric = m
         self._paint_metric_buttons()
@@ -950,18 +1152,14 @@ class CompetitorsView(ttk.Frame):
             return
         W, H = c.winfo_width(), c.winfo_height()
         lh = self.body.metrics("linespace")
-        # 30° labels drop by width*sin30 + height*cos30: shorten names so they fit in ≤32% of the height.
-        max_label_w = max(lh * 4, (H * 0.32 - SP2 - lh * 0.9) * 2)
-        names = [self._fit(self._short(x["name"]), max_label_w) for x in comps]
-        name_drop = int(max(self.body.measure(n) for n in names) * 0.5 + lh * 0.9)
-        left = self.body.measure("12,5M €") + 14
-        top, bottom = lh * 1.6, H - min(name_drop + 8, int(H * 0.32))
-        first_w = self.body.measure(names[0]) * 0.87 + lh * 0.5  # horizontal extent of the 30° label
-        for _ in range(2):  # room for the 1st slanted name (slot depends on the margin, so iterate)
-            slot = (W - 12 - left) / len(comps)
-            left = max(left, int(first_w - slot / 2) + SP4)
-        x0, x1 = left, W - 12
+        x0, x1 = self.body.measure("12,5M €") + 14, W - 12
         slot = (x1 - x0) / len(comps)
+        # One row of equal company cards under the columns: logo, or the short name in two lines.
+        card_gap = max(SP1, min(SP3, slot * 0.06))
+        card_w = slot - card_gap
+        min_card_h = self.card_font.metrics("linespace") * 2 + SP3
+        card_h = int(max(min_card_h, min(card_w * 0.5, H * 0.2, 88)))
+        top, bottom = lh * 1.6, H - card_h - SP3 - SP2
         col_w = max(10, min(slot * 0.62, lh * 4))
         vmax = nice_max(max(x[self.metric] for x in comps))
         yv = lambda v: bottom - (bottom - top) * v / vmax
@@ -970,7 +1168,7 @@ class CompetitorsView(ttk.Frame):
             gy = yv(v)
             c.create_line(x0, gy, x1, gy, fill=LINE)
             c.create_text(x0 - 8, gy, text=self._fmt_axis(v), fill=MUTED, font=self.body, anchor="e")
-        for ci, (comp, name) in enumerate(zip(comps, names)):
+        for ci, comp in enumerate(comps):
             cx = x0 + slot * (ci + 0.5)
             k = self.key_of(comp)
             sel = k == self.selected
@@ -992,23 +1190,23 @@ class CompetitorsView(ttk.Frame):
             total_txt = self._fmt_axis(comp[self.metric]) if self.metric == "total" else str(comp["jobs"])
             c.create_text(cx, yv(acc) - 4, text=total_txt, anchor="s", fill=TEXT if not dim else MUTED,
                           font=self.bold if sel or hov_col else self.body)
-            c.create_text(cx + 4, bottom + 8, text=name, anchor="ne", angle=30,
-                          fill=TEXT if (sel or hov_col or not self.selected) else MUTED,
-                          font=self.bold if sel else self.body)
+            # company card
+            ky0, ky1 = bottom + SP3, bottom + SP3 + card_h
+            kx0, kx1 = cx - card_w / 2, cx + card_w / 2
+            self._round_rect(c, kx0, ky0, kx1, ky1, min(8, card_h / 4),
+                             fill=CARD_HOVER if hov_col and not sel else CARD,
+                             outline=BLUE_HI if sel else "", width=3 if sel else 0)
+            pad_x, pad_y = max(SP1 + 1, card_w * 0.05), max(SP1 + 1, card_h * 0.14)
+            lg = self._card_logo(comp.get("afm"), card_w - 2 * pad_x, card_h - 2 * pad_y)
+            if lg:
+                c.create_image(cx, (ky0 + ky1) / 2, image=lg, anchor="center")
+            else:
+                c.create_text(cx, (ky0 + ky1) / 2, text=self._two_lines(short_name(comp["name"]), card_w - 2 * SP1 - 2),
+                              fill=CARD_INK, font=self.card_font, justify="center", anchor="center")
             self.cols.append((x0 + slot * ci, x0 + slot * (ci + 1), ci, comp))
         c.create_line(x0, bottom, x1, bottom, fill=MUTED)
         if self.hover is not None:
             self._tooltip()
-
-    def _fit(self, name: str, max_w: float) -> str:
-        if self.body.measure(name) <= max_w:
-            return name
-        while len(name) > 4 and self.body.measure(name + "…") > max_w:
-            name = name[:-1]
-        return name.rstrip(" …") + "…"
-
-    def _short(self, name: str) -> str:
-        return name if len(name) <= 20 else name[:19] + "…"
 
     def _fmt_axis(self, v: float) -> str:
         if self.metric == "jobs":
@@ -1079,6 +1277,23 @@ class CompetitorsView(ttk.Frame):
         self.fill_jobs()
 
     # -- jobs table --------------------------------------------------------------
+    JOB_SHARE = {"company": 0.20, "subject": 0.54, "org": 0.26}  # how the free width is split
+
+    def _size_job_columns(self, width: int) -> None:
+        fixed = self._job_min_w["date"] + self._job_min_w["amount"]
+        free = max(0, width - fixed - 4)
+        for cid, share in self.JOB_SHARE.items():
+            self.tree.column(cid, width=max(int(free * share), min(self._job_min_w[cid], 120)))
+
+    @staticmethod
+    def _clean_subject(s: str) -> str:
+        """Subject without the «…» / "…" / (…) that often wraps the whole text."""
+        s = " ".join((s or "").split())
+        for a, b in (("«", "»"), ("“", "”"), ('"', '"'), ("(", ")")):
+            if len(s) > 2 and s.startswith(a) and s.endswith(b) and s.count(a) == 1:
+                s = s[1:-1].strip()
+        return s
+
     def sort_jobs(self, col: str) -> None:
         cur, rev = self.job_sort
         self.job_sort = (col, (not rev) if cur == col else col in ("date", "amount"))
@@ -1100,8 +1315,9 @@ class CompetitorsView(ttk.Frame):
             iid = f"{j['ada']}#{i}"
             self._jobs[iid] = j
             d = parse_dt(j.get("date"))
-            self.tree.insert("", "end", iid=iid, values=(d.strftime("%d/%m/%Y") if d else "", j.get("company", ""),
-                                                         j.get("subject", ""), j.get("org", ""), money(j.get("amount"))))
+            self.tree.insert("", "end", iid=iid, tags=("odd",) if i % 2 else (),
+                             values=(d.strftime("%d/%m/%Y") if d else "", short_name(j.get("company", "")),
+                                     self._clean_subject(j.get("subject", "")), j.get("org", ""), money(j.get("amount"))))
         if jobs:
             self.jobs_empty.place_forget()
         else:
@@ -1115,11 +1331,18 @@ class CompetitorsView(ttk.Frame):
         total = sum(j.get("amount") or 0 for j in jobs)
         if self.selected:
             comp = next((c for c in self.data.get("companies", []) if self.key_of(c) == self.selected), {})
-            self.jobs_title.configure(text=f"Δουλειές της {comp.get('name', '')}:  {len(jobs)} δουλειές · "
+            lg = self.logo(comp.get("afm"), 28)
+            if lg:
+                self.title_logo.configure(image=lg)
+                self.title_logo.pack(side="left", padx=(0, SP3), before=self.jobs_title)
+            else:
+                self.title_logo.pack_forget()
+            self.jobs_title.configure(text=f"{short_name(comp.get('name', ''))}  ·  {len(jobs)} δουλειές · "
                                            f"σύνολο {money(total)}")
         else:
-            self.jobs_title.configure(text=f"Όλες οι δουλειές οθονών LED — ποιος πήρε την καθεμία:  "
-                                           f"{len(jobs)} δουλειές · σύνολο {money(total)}")
+            self.title_logo.pack_forget()
+            self.jobs_title.configure(text=f"Όλες οι δουλειές οθονών LED  ·  {len(jobs)} δουλειές · "
+                                           f"σύνολο {money(total)}")
 
     def show_job(self) -> None:
         sel = self.tree.selection()

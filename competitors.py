@@ -228,7 +228,7 @@ def run(since: date, min_score: int, out_dir: Path | None = None) -> Path:
 
 
 PAGE_TEMPLATE = r"""<!doctype html><html lang="el"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>LEDit Radar · Ανταγωνιστές</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>LEDit Radar · Ανταγωνιστές</title><link rel="icon" type="image/png" href="favicon.png">
 <style>
 :root{color-scheme:dark;--bg:#000000;--surface-1:#0e0e0e;--raised:#1a1a1a;--text-primary:#f2f2f2;--text-secondary:#9a9a9a;
 --line:#2a2a2a;--grid:#1f1f1f;--accent:#2e5090;--on-accent:#ffffff;--focus:#4a74c9;

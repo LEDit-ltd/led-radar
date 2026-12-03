@@ -257,7 +257,7 @@ class App:
         self.sort = {"open": ("deadline", False), "recent": ("deadline", True)}
         self.updated = ""
         self.images = {k: load_image(f) for k, f in
-                       (("header", "ledit_logo_header.png"), ("splash", "ledit_logo.png"), ("icon", "ledit_icon.png"))}
+                       (("header", "ledit_radar_header.png"), ("icon", "ledit_icon.png"))}
 
         root.title(APP_NAME)
         root.configure(background=BG)
@@ -331,7 +331,7 @@ class App:
         top.pack(fill="x")
         if self.images["header"]:
             ttk.Label(top, image=self.images["header"]).pack(side="left")
-            ttk.Label(top, text="Radar", style="Radar.TLabel").pack(side="left", padx=(SP3, 0))
+            ttk.Label(top, text=APP_NAME, style="Radar.TLabel").pack(side="left", padx=(SP3, 0))
         else:
             ttk.Label(top, text=APP_NAME, style="Radar.TLabel").pack(side="left")
         self.subtitle = ttk.Label(top, text="", style="Muted.TLabel")
@@ -1102,14 +1102,14 @@ def show_splash(root: tk.Tk) -> tk.Toplevel:
     sp = tk.Toplevel(root)
     sp.overrideredirect(True)
     sp.configure(background=BG, highlightthickness=1, highlightbackground=LINE)
-    img = load_image("ledit_logo.png")
+    img = load_image("ledit_radar_splash.png")
     if img:
         lbl = tk.Label(sp, image=img, background=BG)
         lbl.image = img
-        lbl.pack(padx=SP12, pady=(SP12, SP2))
+        lbl.pack(padx=SP12, pady=(SP12, SP3))
     else:
         tk.Label(sp, text="LEDit", font=(FONT, FS_SPLASH, "bold"), fg=TEXT, bg=BG).pack(padx=SP12, pady=(SP12, SP2))
-    tk.Label(sp, text="Radar", font=(FONT, FS_TITLE, "bold"), fg=TEXT, bg=BG).pack()
+    tk.Label(sp, text=APP_NAME, font=(FONT, FS_TITLE, "bold"), fg=TEXT, bg=BG).pack()
     tk.Label(sp, text="Διαγωνισμοί δημοσίου για οθόνες LED", font=(FONT, FS_BODY), fg=MUTED, bg=BG).pack(pady=(SP1, 0))
     tk.Label(sp, text="Φόρτωση…", font=(FONT, FS_CAPTION), fg=BLUE_HI, bg=BG).pack(pady=(SP4, SP12))
     sp.update_idletasks()

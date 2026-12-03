@@ -421,7 +421,7 @@ def write_html(tenders: list[Tender], args, path: Path = HTML_FILE) -> None:
     new_count = sum(t.is_new for t in tenders)
     # Same brand as the desktop app: LEDit black + logo blue (dark by default, light variant on request).
     page = f"""<!doctype html><html lang="el"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>LEDit Radar</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>LEDit Radar</title><link rel="icon" type="image/png" href="favicon.png">
 <style>
 :root{{color-scheme:dark;--bg:#000000;--card:#0e0e0e;--raised:#1a1a1a;--fg:#f2f2f2;--muted:#9a9a9a;--line:#2a2a2a;
 --accent:#2e5090;--accent-hi:#4a74c9;--on-accent:#ffffff;--new:#12264a;--red:#ff6b6b}}

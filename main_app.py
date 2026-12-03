@@ -1,7 +1,8 @@
 """
 LED Display Radar - finds Greek public-sector tenders (διαγωνισμούς) for LED displays:
 LED screens / video walls, γιγαντοοθόνες, LED signs & επιγραφές, variable-message signs,
-scoreboards, passenger-information displays. Lighting fixtures (φωτιστικά, λαμπτήρες,
+scoreboards, passenger-information displays, and professional sports timing systems
+(χρονομέτρηση, shot clocks, photo finish - Stramatel-type). Lighting fixtures (φωτιστικά, λαμπτήρες,
 οδοφωτισμός, Christmas lights) are filtered out.
 
 Sources
@@ -58,7 +59,9 @@ USER_AGENT = "LED-Display-Radar/1.0 (+python urllib)"
 
 # Title keywords sent to ΚΗΜΔΗΣ (substring search; the API ignores case and accents).
 SEARCH_TERMS = ["LED", "οθον", "video wall", "videowall", "γιγαντοοθ", "επιγραφ", "πινακιδ",
-                "μεταβλητ", "display", "πινακα αποτελεσμ", "πινακες αποτελεσμ", "επιβατων"]
+                "μεταβλητ", "display", "πινακα αποτελεσμ", "πινακες αποτελεσμ", "επιβατων",
+                # professional sports timing (Stramatel-type systems)
+                "χρονομετρ", "timing", "scoreboard", "shot clock", "photo finish"]
 
 # Display / signage CPV codes (ΚΗΜΔΗΣ requires the check digit: ########-#).
 # These are broad (they also cover PC monitors and road signs); the scoring below filters.
@@ -98,6 +101,28 @@ DISPLAY_STRONG = ["video wall", "videowall", "video-wall", "led wall", "ledwall"
 # Display words that need a second hint (LED, ηλεκτρονικ/ψηφιακ/φωτειν...) to count.
 DISPLAY_GENERIC = ["οθον", "display", "screen", "πινακιδ", "επιγραφ", "signage", "επιβατων"]
 DISPLAY_HINTS = ["ηλεκτρονικ", "ψηφιακ", "φωτειν", "πληροφορησ", "ενημερωσ", "διαφημιστ", "εξωτερικ"]
+# Professional sports timing systems (Stramatel-type: timing consoles, shot clocks, swimming / athletics timing).
+TIMING_STRONG = ["συστημα χρονομετρησ", "συστηματος χρονομετρησ", "συστηματα χρονομετρησ", "συστηματων χρονομετρησ",
+                 "timing system", "shot clock", "shotclock", "photo finish", "photofinish", "φωτοφινις",
+                 "χρονομετρ 24", "24 δευτερολεπτ", "πλακες αφης", "touch pad", "touchpad"]
+TIMING_GENERIC = ["χρονομετρ", "timing"]
+# Shot clocks written as "χρονόμετρα 24΄΄/14΄΄", "24''/14''", "14/24", "24 δευτερολέπτων".
+TIMING_SYSTEM_RE = re.compile(r"συστημ\w*\s+(?:\w+\s+)?χρονομετρ")  # "συστημάτων (ηλεκτρονικής) χρονομέτρησης"
+SHOT_CLOCK_RE = re.compile(r"χρονομετρ\w*\s+24|24\s*[΄'\"″]{0,2}\s*/\s*14|14\s*[΄'\"″]{0,2}\s*/\s*24|24\s*δευτερολεπτ")
+# We sell timing EQUIPMENT: chip-timing services for races/events are not our market.
+# Judged on the TITLE only (descriptions mention "αθλητικές εγκαταστάσεις" etc.).
+RACE_EVENT = ["run", "trail", "μαραθων", "δρομε", "δρομο", "δρομου", "ραλλ", "endurance", "μεταλλι", "τριαθλ",
+              "αγωνων βουνου", "ορειν"]
+SERVICE_WORDS = ["υπηρεσι", "ηπηρεσι", "παροχη", "συνδιοργανωσ", "δαπανες", "καλυψη χρονομετρ",
+                 "χρονομετρηση αγων", "χρονομετρησης αγων", "χρονομετρηση αθλητ", "χρονομετρησης αθλητ"]
+EQUIPMENT_WORDS = ["προμηθει", "προμ.", "τοποθετησ", "εγκατασταση", "εγκαταστασης", "επισκευ", "αναβαθμισ",
+                   "συντηρησ"]
+# Sports context that turns a plain "χρονόμετρο" into a sports-timing tender (not lab stopwatches).
+# Matched at the start of a word only ("αγων" must not match "διαγωνισμός").
+SPORT_RE = re.compile(r"(?<![a-zα-ω])(?:" + "|".join([
+    "αγων", "αθλητ", "κολυμβ", "πισιν", "στιβ", "γηπεδ", "σταδιο", "σταδιου", "γυμναστηρ", "καλαθοσφαιρ",
+    "πετοσφαιρ", "χειροσφαιρ", "ποδοσφαιρ", "υδατοσφαιρ", "μπασκετ", "βολει", "ποδηλατ", "μαραθων",
+    "κλειστο γυμν", "κλειστου γυμν", "sport", "οακα"]) + ")")
 # Lighting = what the user does NOT want.
 LIGHTING = ["φωτιστικ", "λαμπτηρ", "λαμπες", "λαμπων", "οδοφωτισμ", "ηλεκτροφωτισμ", "φωτισμ",
             "προβολε", "ταινια led", "ταινιες led", "χριστουγενν", "εορταστικ", "φωτακ", "φωτοσωλην"]
@@ -130,10 +155,30 @@ def relevance(title: str, descriptions: list[str], cpvs: list[str]) -> tuple[int
         score, why = 25, ["οθόνη/πινακίδα"]
     # "LED" on its own, without any display word, is almost always lighting -> 0.
 
+    # Sports timing systems: a product term counts alone, a plain "χρονόμετρο" needs a sports context.
+    shot_clock = bool(SHOT_CLOCK_RE.search(text)) or "shot clock" in text or "shotclock" in text
+    timing_strong = any(s in text for s in TIMING_STRONG) or shot_clock or bool(TIMING_SYSTEM_RE.search(text))
+    timing_generic = any(s in text for s in TIMING_GENERIC)
+    sport = bool(SPORT_RE.search(text))
+    t_title = " ".join(norm(title).split())
+    race_service = (any(s in t_title for s in RACE_EVENT)
+                    or (any(s in t_title for s in SERVICE_WORDS) and not any(s in t_title for s in EQUIPMENT_WORDS)))
+    timing = 0
+    if race_service:
+        pass  # timing service for a race/event, not equipment
+    elif timing_strong:
+        timing = 95 if sport else 85
+    elif timing_generic:
+        timing = 85 if sport else 40  # e.g. stopwatches for school labs stay below the cut
+    if timing > score:
+        score, why = timing, ["shot clock" if shot_clock else "σύστημα χρονομέτρησης"] + (why if score >= 60 else [])
+    elif timing >= 60:
+        why.append("χρονομέτρηση")
+
     if score and lighting:
         score -= 30
         why.append("περιέχει και φωτισμό")
-    if score and not_led and not strong:  # PC/TV deals often say "οθόνη LED" - still not our market
+    if score and not_led and not strong and timing < 60:  # PC/TV deals often say "οθόνη LED" - not our market
         score = min(score, 20)
         why.append("μάλλον Η/Υ/TV/προβολή")
     return max(score, 0), why
@@ -316,7 +361,8 @@ def fetch_ted(days: int, open_only: bool) -> list[Tender]:
     cpvs = " ".join(c.split("-")[0] for c in DISPLAY_CPVS)
     query = (f"buyer-country=GRC AND publication-date>={since} AND "
              f"(classification-cpv IN ({cpvs}) OR notice-title~\"LED\" OR notice-title~\"οθόν*\" "
-             f"OR notice-title~\"γιγαντοοθόν*\" OR notice-title~\"video wall\")")
+             f"OR notice-title~\"γιγαντοοθόν*\" OR notice-title~\"video wall\" OR notice-title~\"χρονομέτρ*\" "
+             f"OR notice-title~\"timing\" OR notice-title~\"scoreboard\")")
     fields = ["publication-number", "notice-title", "buyer-name", "deadline-receipt-tender-date-lot",
               "publication-date", "classification-cpv", "notice-type", "estimated-value-glo",
               "estimated-value-lot", "place-of-performance", "description-lot", "links"]

@@ -36,7 +36,9 @@ LOGO_DIR = HERE / "assets" / "logos"  # <ΑΦΜ>_<h>.png tiles, made by tools/lo
 AWARD_TYPES = {"Δ.1": "Ανάθεση", "Δ.2.2": "Κατακύρωση"}
 # Διαύγεια matches word forms (οθόνη = οθόνης = οθονών); the local filter does the precision work.
 SUBJECT_TERMS = ["LED", "οθόνη", "video wall", "videowall", "γιγαντοοθόνη", "επιγραφή",
-                 "μεταβλητών μηνυμάτων", "πίνακα αποτελεσμάτων", "scoreboard"]
+                 "μεταβλητών μηνυμάτων", "πίνακα αποτελεσμάτων", "scoreboard",
+                 # professional sports timing (Stramatel-type systems)
+                 "χρονομέτρηση", "χρονόμετρο", "χρονομετρητής", "timing", "shot clock", "photo finish"]
 WINDOW_DAYS = 180  # Διαύγεια caps a search at ~6 months
 # Amounts typed wrongly in Διαύγεια, checked against the decision PDF: ΑΔΑ -> correct amount (€).
 AMOUNT_FIXES = {

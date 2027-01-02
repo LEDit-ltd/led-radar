@@ -582,7 +582,8 @@ def write_feed(tenders: list[Tender], out_dir: Path, args) -> None:
     closed_t = [t for t in tenders if not t.is_open]
     items = sorted((item(t) for t in open_t), key=lambda x: x["deadline"] or "9999")
     recent = sorted((item(t) for t in closed_t), key=lambda x: x["deadline"] or "", reverse=True)[:150]
-    feed_file.write_text(json.dumps({"updated": now.isoformat(), "count": len(items), "tenders": items,
+    stamp = now.astimezone().isoformat()  # with UTC offset: cloud runs are UTC, the desktop app's own scans local time
+    feed_file.write_text(json.dumps({"updated": stamp, "count": len(items), "tenders": items,
                                      "recent_days": args.days, "recent": recent},
                                     ensure_ascii=False, indent=1), encoding="utf-8")
     open_t.sort(key=lambda t: (not t.is_new, t.deadline or datetime.max))

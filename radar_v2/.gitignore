@@ -1,0 +1,7 @@
+
+# private data never belongs in the public repo
+*.sqlite
+*.sqlite-*
+*.xlsx
+service.token
+intel.json

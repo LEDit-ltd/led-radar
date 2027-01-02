@@ -39,6 +39,11 @@ CONFIG_FILE = DATA_DIR / "config.json"
 SEEN_FILE = DATA_DIR / "seen.json"
 NOTIFIED_FILE = DATA_DIR / "notified.json"
 CACHE_FILE = DATA_DIR / "last_feed.json"
+# GitHub often skips the 3-hourly cloud run, so when the feed is older than STALE_HOURS the app
+# runs the same search itself (main_app.py, ~3-5 min in the background) and shows that instead.
+STALE_HOURS = 6
+SCAN_RETRY_MINUTES = 60  # after a failed own search, wait this long before trying again
+SCAN_DIR = DATA_DIR / "scan"  # SCAN_DIR/tenders.json = the app's own latest feed
 BASE_DIR = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))  # PyInstaller-aware
 ASSETS = BASE_DIR / "assets"
 LOGO_DIR = ASSETS / "logos"  # competitor logo tiles <ΑΦΜ>_<h>.png, made by tools/logo_tiles.py
@@ -179,9 +184,14 @@ def parse_dt(s: str | None) -> datetime | None:
     if not s:
         return None
     try:
-        return datetime.fromisoformat(s.replace("Z", "+00:00")).replace(tzinfo=None)
+        dt = datetime.fromisoformat(s.replace("Z", "+00:00"))
     except ValueError:
         return None
+    return dt.astimezone().replace(tzinfo=None) if dt.tzinfo else dt  # -> local wall-clock time
+
+
+def feed_time(data: dict) -> datetime:
+    return parse_dt(data.get("updated")) or datetime.min
 
 
 def money(v) -> str:
@@ -362,6 +372,20 @@ def hand_cursors(widget: tk.Misc) -> None:
 
 # ------------------------------------------------------------------ app
 
+def tender_category(it: dict) -> str:
+    """'timing' for sports timing systems (χρονομέτρηση, shot clocks), else 'led'.
+
+    Newer feeds carry a 'category'; older ones are classified from the first relevance reason.
+    """
+    if it.get("category") in ("timing", "led"):
+        return it["category"]
+    first = (it.get("reasons") or [""])[0]
+    return "timing" if first in ("σύστημα χρονομέτρησης", "shot clock") else "led"
+
+
+# Sections of the "Ανοιχτοί" tab: (tree key, heading, category)
+OPEN_SECTIONS = [("open_timing", "Συστήματα χρονομέτρησης", "timing"), ("open_led", "Οθόνες LED", "led")]
+
 COLUMNS = [  # id, heading, width, anchor
     ("new", "", 56, "center"),
     ("deadline", "Λήξη", 150, "w"),
@@ -383,7 +407,7 @@ class App:
         self.seen: set[str] = set(load_json(SEEN_FILE, []))
         self.notified: set[str] = set(load_json(NOTIFIED_FILE, []))
         self.first_run = not SEEN_FILE.exists()
-        self.sort = {"open": ("deadline", False), "recent": ("deadline", True)}
+        self.sort = {"open_timing": ("deadline", False), "open_led": ("deadline", False), "recent": ("deadline", True)}
         self.updated = ""
         self.images = {k: load_image(f) for k, f in
                        (("header", "ledit_radar_header.png"),)}
@@ -460,6 +484,10 @@ class App:
         s.map("Treeview.Heading", background=[("active", LINE)])
         s.configure("Vertical.TScrollbar", background=RAISED, troughcolor=PANEL, bordercolor=PANEL,
                     arrowcolor=MUTED)
+        # chart scrollbar: a clearly visible thumb (grey, blue while dragged / hovered)
+        s.configure("Horizontal.TScrollbar", background="#3a3a3a", troughcolor=PANEL, bordercolor=PANEL,
+                    lightcolor="#3a3a3a", darkcolor="#3a3a3a", arrowcolor=TEXT, gripcount=0)
+        s.map("Horizontal.TScrollbar", background=[("pressed", BLUE_HI), ("active", "#555555")])
 
     # -- layout --------------------------------------------------------------
     def _build(self) -> None:
@@ -538,30 +566,22 @@ class App:
         self.nb.pack(fill="both", expand=True, padx=SP4)
         self.trees: dict[str, ttk.Treeview] = {}
         self.empty: dict[str, ttk.Label] = {}
-        for key in ("open", "recent"):
-            frame = ttk.Frame(self.nb)
-            self.nb.add(frame, text="")
-            tree = ttk.Treeview(frame, columns=[c[0] for c in COLUMNS], show="headings", selectmode="browse")
-            for cid, head, width, anchor in COLUMNS:
-                tree.heading(cid, text=head, command=lambda c=cid, k=key: self.sort_by(k, c))
-                w = self.col_widths[cid]
-                tree.column(cid, width=w, minwidth=min(w, self.col_widths["new"]),
-                            anchor=anchor, stretch=cid in ("title", "authority"))
-            if key == "recent":
-                tree.configure(displaycolumns=[c[0] for c in COLUMNS if c[0] != "new"])
-            vs = ttk.Scrollbar(frame, orient="vertical", command=tree.yview)
-            tree.configure(yscrollcommand=vs.set)
-            tree.pack(side="left", fill="both", expand=True)
-            vs.pack(side="right", fill="y")
-            tree.tag_configure("new", background=NEW_BG, foreground=ON_ACCENT, font=(FONT, FS_BODY, "bold"))
-            tree.tag_configure("urgent", foreground=RED)
-            tree.tag_configure("closed", foreground=MUTED)
-            tree.bind("<Double-1>", lambda e: self.open_selected())
-            tree.bind("<Return>", lambda e: self.open_selected())
-            tree.bind("<<TreeviewSelect>>", lambda e: self.show_detail())
-            row_hover(tree)
-            self.trees[key] = tree
-            self.empty[key] = ttk.Label(frame, style="Empty.TLabel", anchor="center", justify="center")
+        self.section_head: dict[str, ttk.Label] = {}
+        self._active_open = "open_led"
+        # "Ανοιχτοί": two sections, timing systems on top (usually short) and LED displays below.
+        open_tab = ttk.Frame(self.nb)
+        self.nb.add(open_tab, text="")
+        for key, _title, _cat in OPEN_SECTIONS:
+            timing = key == "open_timing"
+            head = ttk.Label(open_tab, font=(FONT, FS_SECTION, "bold"))
+            head.pack(fill="x", pady=(SP3 if timing else SP4, SP2))
+            box = ttk.Frame(open_tab)
+            box.pack(fill="x" if timing else "both", expand=not timing)
+            self._make_tree(box, key)
+            self.section_head[key] = head
+        recent_tab = ttk.Frame(self.nb)
+        self.nb.add(recent_tab, text="")
+        self._make_tree(recent_tab, "recent")
         self.nb.bind("<<NotebookTabChanged>>", lambda e: self.show_detail())
 
         det = ttk.Frame(self.tenders_view, padding=(SP4, SP2, SP4, SP3))
@@ -580,6 +600,39 @@ class App:
         Tooltip(folder_btn, f"Οι διακηρύξεις αποθηκεύονται στο:\n{PDF_DIR}")
         self.show_view("tenders")
         hand_cursors(self.root)
+
+    def _make_tree(self, parent, key: str) -> ttk.Treeview:
+        tree = ttk.Treeview(parent, columns=[c[0] for c in COLUMNS], show="headings", selectmode="browse")
+        for cid, head, width, anchor in COLUMNS:
+            tree.heading(cid, text=head, command=lambda c=cid, k=key: self.sort_by(k, c))
+            w = self.col_widths[cid]
+            tree.column(cid, width=w, minwidth=min(w, self.col_widths["new"]),
+                        anchor=anchor, stretch=cid in ("title", "authority"))
+        if key == "recent":
+            tree.configure(displaycolumns=[c[0] for c in COLUMNS if c[0] != "new"])
+        vs = ttk.Scrollbar(parent, orient="vertical", command=tree.yview)
+        tree.configure(yscrollcommand=vs.set)
+        tree.pack(side="left", fill="both", expand=True)
+        vs.pack(side="right", fill="y")
+        tree.tag_configure("new", background=NEW_BG, foreground=ON_ACCENT, font=(FONT, FS_BODY, "bold"))
+        tree.tag_configure("urgent", foreground=RED)
+        tree.tag_configure("closed", foreground=MUTED)
+        tree.bind("<Double-1>", lambda e: self.open_selected())
+        tree.bind("<Return>", lambda e: self.open_selected())
+        tree.bind("<<TreeviewSelect>>", lambda e, k=key: self._on_select(k))
+        row_hover(tree)
+        self.trees[key] = tree
+        self.empty[key] = ttk.Label(parent, style="Empty.TLabel", anchor="center", justify="center")
+        return tree
+
+    def _on_select(self, key: str) -> None:
+        """One selection across the two "Ανοιχτοί" tables: picking a row in one clears the other."""
+        if key.startswith("open") and self.trees[key].selection():
+            self._active_open = key
+            for other, _t, _c in OPEN_SECTIONS:
+                if other != key and self.trees[other].selection():
+                    self.trees[other].selection_remove(*self.trees[other].selection())
+        self.show_detail()
 
     def _arrow(self, parent, glyph: str, hint: str, command) -> tk.Label:
         """Small keyboard-reachable arrow button for collapsing/expanding the sidebar."""
@@ -629,7 +682,7 @@ class App:
         if key == "tenders":
             self.comp_view.pack_forget()
             self.tenders_view.pack(fill="both", expand=True)
-            self.subtitle.configure(text="   Διαγωνισμοί δημοσίου για οθόνες LED")
+            self.subtitle.configure(text="   Διαγωνισμοί δημοσίου για οθόνες LED & συστήματα χρονομέτρησης")
             self.mark_btn.pack(side="right", padx=SP2, before=self.refresh_btn)
         else:
             self.tenders_view.pack_forget()
@@ -658,6 +711,7 @@ class App:
             if data is not None:
                 self.load_error = None
                 self._apply(data)
+                self._maybe_scan(data)
             else:
                 self.load_error = err
                 self.status.configure(text="Χωρίς σύνδεση — " + ("εμφανίζονται τα τελευταία αποθηκευμένα"
@@ -668,14 +722,54 @@ class App:
         def work():
             try:
                 data = fetch_feed(url)
-                self.root.after(0, lambda: done(data=data))
             except Exception as e:
-                self.root.after(0, lambda: done(err=str(e)))
+                data, err = None, str(e)
+            own = load_json(SCAN_DIR / "tenders.json", None)
+            if own and (data is None or feed_time(own) > feed_time(data)):
+                data = own  # our own search is newer than the published feed
+            self.root.after(0, lambda: done(data=data) if data is not None else done(err=err))
 
         threading.Thread(target=work, daemon=True).start()
         if getattr(self, "_timer", None):
             self.root.after_cancel(self._timer)
         self._timer = self.root.after(REFRESH_MINUTES * 60_000, self.refresh)
+
+    def _maybe_scan(self, data: dict) -> None:
+        """Feed older than STALE_HOURS -> run the tender search here, in the background."""
+        if getattr(self, "_scanning", False) or datetime.now() - feed_time(data) < timedelta(hours=STALE_HOURS):
+            return
+        last = getattr(self, "_scan_failed_at", None)
+        if last and datetime.now() - last < timedelta(minutes=SCAN_RETRY_MINUTES):
+            return
+        self._scanning = True
+        self.render()
+        base = dict(data)
+
+        def work():
+            try:
+                import argparse
+                import main_app
+                SCAN_DIR.mkdir(parents=True, exist_ok=True)
+                # seed with the current feed, so "first seen" (= the ΝΕΟ badge) carries over
+                (SCAN_DIR / "tenders.json").write_text(json.dumps(base, ensure_ascii=False), encoding="utf-8")
+                main_app.run_once(argparse.Namespace(
+                    days=base.get("recent_days") or 90, all=False, min_budget=0, min_score=60, region=None,
+                    no_ted=False, max_pages=10, feed=str(SCAN_DIR)))
+                result = json.loads((SCAN_DIR / "tenders.json").read_text(encoding="utf-8"))
+                self.root.after(0, lambda: scanned(result))
+            except Exception:
+                self.root.after(0, lambda: scanned(None))
+
+        def scanned(result):
+            self._scanning = False
+            if result is not None and feed_time(result) > feed_time(base):
+                self._scan_failed_at = None
+                self._apply(result)
+            else:
+                self._scan_failed_at = datetime.now()
+                self.render()
+
+        threading.Thread(target=work, daemon=True).start()
 
     def _apply(self, data: dict, from_cache: bool = False) -> None:
         self.open_items = data.get("tenders", [])
@@ -696,7 +790,9 @@ class App:
         fresh = [it for it in self.open_items if it["id"] not in self.seen and it["id"] not in self.notified]
         if fresh and not from_cache:
             top = fresh[0]
-            notify(f"{len(fresh)} νέοι διαγωνισμοί οθονών LED", f"{top['title'][:110]} — {top['authority'][:50]}")
+            cats = {tender_category(it) for it in fresh}
+            what = {"timing"} == cats and "χρονομέτρησης" or {"led"} == cats and "οθονών LED" or "LED & χρονομέτρησης"
+            notify(f"{len(fresh)} νέοι διαγωνισμοί {what}", f"{top['title'][:110]} — {top['authority'][:50]}")
             self.notified |= {it["id"] for it in fresh}
             save_json(NOTIFIED_FILE, sorted(self.notified))
         self.render()
@@ -721,7 +817,7 @@ class App:
         q = self.q.get().strip().lower()
         rows = [it for it in items
                 if not q or q in " ".join(str(it.get(f, "")) for f in ("title", "authority", "region", "ref")).lower()]
-        if key == "open" and self.only_new.get():
+        if key.startswith("open") and self.only_new.get():
             rows = [it for it in rows if it["id"] not in self.seen]
         col, rev = self.sort[key]
         rows.sort(key=lambda it: self._sort_value(it, col), reverse=rev)
@@ -751,28 +847,37 @@ class App:
         return len(rows)
 
     def render(self) -> None:
-        n_open = self._fill("open", self.open_items)
-        n_recent = self._fill("recent", self.recent_items)
+        counts = {}
+        for key, title, cat in OPEN_SECTIONS:
+            items = [it for it in self.open_items if tender_category(it) == cat]
+            counts[key] = self._fill(key, items)
+            new_n = sum(1 for it in items if it["id"] not in self.seen)
+            self.section_head[key].configure(text=f"{title}  ·  {len(items)}" + (f"  ·  {new_n} νέοι" if new_n else ""))
+        # the timing table is usually short: size it to its rows (it scrolls past 6)
+        self.trees["open_timing"].configure(height=max(2, min(counts["open_timing"], 6)))
+        counts["recent"] = self._fill("recent", self.recent_items)
         new_count = sum(1 for it in self.open_items if it["id"] not in self.seen)
         self.nb.tab(0, text=f"  Ανοιχτοί ({len(self.open_items)})  " + (f"• {new_count} νέοι  " if new_count else ""))
         self.nb.tab(1, text=f"  Έληξαν πρόσφατα ({len(self.recent_items)})  ")
 
         msgs = {
-            "open": ("Κανένας ανοιχτός διαγωνισμός για οθόνες LED αυτή τη στιγμή.\n"
-                     "Η λίστα ελέγχεται αυτόματα κάθε 3 ώρες — θα ειδοποιηθείς μόλις βγει νέος.\n\n"
-                     "Δες την καρτέλα «Έληξαν πρόσφατα» για τους διαγωνισμούς των τελευταίων μηνών."),
+            "open_timing": "Κανένας ανοιχτός διαγωνισμός για συστήματα χρονομέτρησης αυτή τη στιγμή.",
+            "open_led": ("Κανένας ανοιχτός διαγωνισμός για οθόνες LED αυτή τη στιγμή.\n"
+                         "Η λίστα ελέγχεται αυτόματα κάθε 3 ώρες — θα ειδοποιηθείς μόλις βγει νέος.\n\n"
+                         "Δες την καρτέλα «Έληξαν πρόσφατα» για τους διαγωνισμούς των τελευταίων μηνών."),
             "recent": "Δεν υπάρχουν διαγωνισμοί που έληξαν πρόσφατα.",
         }
         if getattr(self, "load_error", None) and not self.open_items and not self.recent_items:
             msgs = {k: ("Δεν ήταν δυνατή η σύνδεση με τον διακομιστή.\n"
                         "Έλεγξε τη σύνδεση στο internet και πάτα «Ανανέωση» — "
                         f"γίνεται και αυτόματη νέα προσπάθεια κάθε {REFRESH_MINUTES} λεπτά.") for k in msgs}
-        for key, n in (("open", n_open), ("recent", n_recent)):
+            msgs["open_timing"] = "Χωρίς σύνδεση."
+        for key, n in counts.items():
             lbl = self.empty[key]
             if n == 0:
                 q = self.q.get().strip()
-                lbl.configure(text=msgs[key] if not q else f"Κανένα αποτέλεσμα για «{q}».\nΔοκίμασε άλλη λέξη "
-                                                           "(φορέα, περιοχή, κωδικό) ή καθάρισε την αναζήτηση.")
+                lbl.configure(text=msgs[key] if not q else f"Κανένα αποτέλεσμα για «{q}»." + (
+                    "" if key == "open_timing" else "\nΔοκίμασε άλλη λέξη (φορέα, περιοχή, κωδικό) ή καθάρισε την αναζήτηση."))
                 off = self.row_height + 8
                 lbl.place(relx=0, rely=0, relwidth=1, relheight=1, y=off, height=-off)
             else:
@@ -786,16 +891,21 @@ class App:
             self._had_open = has_open
 
         upd = parse_dt(self.updated)
-        self.status.configure(text=f"Τελευταίος έλεγχος: {upd.strftime('%d/%m %H:%M') if upd else '—'}")
+        self.status.configure(text=f"Τελευταίος έλεγχος: {upd.strftime('%d/%m %H:%M') if upd else '—'}"
+                                   + (" · ψάχνω για νέους διαγωνισμούς…" if getattr(self, "_scanning", False) else ""))
 
     def _current(self) -> tuple[str, ttk.Treeview]:
-        key = "open" if self.nb.index(self.nb.select()) == 0 else "recent"
+        if self.nb.index(self.nb.select()) != 0:
+            return "recent", self.trees["recent"]
+        key = self._active_open
+        if not self.trees[key].selection():  # fall back to whichever open table has a selection
+            key = next((k for k, _t, _c in OPEN_SECTIONS if self.trees[k].selection()), key)
         return key, self.trees[key]
 
     def _selected(self) -> dict | None:
         key, tree = self._current()
         sel = tree.selection()
-        items = self.open_items if key == "open" else self.recent_items
+        items = self.open_items if key.startswith("open") else self.recent_items
         return next((it for it in items if sel and it["id"] == sel[0]), None)
 
     def show_detail(self) -> None:
@@ -901,7 +1011,7 @@ def nice_max(v: float) -> float:
     if v <= 0:
         return 1
     p = 10 ** len(str(int(v))) / 10
-    for m in (1, 2, 2.5, 5, 10):
+    for m in (1, 2, 2.5, 3, 4, 5, 6, 8, 10):  # e.g. 564k -> 600k (not 1M): the leader fills the chart
         if m * p >= v:
             return m * p
     return 10 * p
@@ -910,7 +1020,7 @@ def nice_max(v: float) -> float:
 class CompetitorsView(ttk.Frame):
     """Who wins LED-display jobs: bar chart of companies + table of every awarded job (Διαύγεια)."""
 
-    TOP_N = 15
+    SLOT_LINES = 5.5  # width of one company column, in text line-heights (scales with Windows DPI)
 
     def __init__(self, parent, app: "App"):
         super().__init__(parent)
@@ -976,12 +1086,29 @@ class CompetitorsView(ttk.Frame):
         self.chart_title.pack(fill="x", padx=SP3, pady=(SP2, 0))
         tk.Label(left, text="Κάθε κομμάτι της στήλης = μία δουλειά · κλικ σε εταιρεία για τις δουλειές της",
                  font=(FONT, FS_CAPTION), fg=MUTED, bg=PANEL, anchor="w").pack(fill="x", padx=SP3)
-        self.canvas = tk.Canvas(left, background=PANEL, highlightthickness=0, cursor="hand2")
-        self.canvas.pack(fill="both", expand=True, padx=SP2, pady=SP2)
+        # y-axis stays put on the left; the columns scroll sideways under it (all companies are drawn)
+        plot = tk.Frame(left, background=PANEL)
+        plot.pack(fill="both", expand=True, padx=SP2, pady=SP2)
+        plot.columnconfigure(1, weight=1)
+        plot.rowconfigure(0, weight=1)
+        self.axis = tk.Canvas(plot, background=PANEL, highlightthickness=0,
+                              width=self.body.measure("12,5M €") + SP3)
+        self.axis.grid(row=0, column=0, sticky="ns")
+        self.canvas = tk.Canvas(plot, background=PANEL, highlightthickness=0, cursor="hand2")
+        self.canvas.grid(row=0, column=1, sticky="nsew")
+        self.hbar = ttk.Scrollbar(plot, orient="horizontal", command=self._xview)
+        self.hbar.grid(row=1, column=1, sticky="ew", pady=(SP1, 0))
+        self.canvas.configure(xscrollcommand=self.hbar.set)
         self.canvas.bind("<Configure>", lambda e: self.draw())
         self.canvas.bind("<Motion>", self.on_motion)
         self.canvas.bind("<Leave>", lambda e: self.set_hover(None))
         self.canvas.bind("<Button-1>", self.on_click)
+        for w in (self.canvas, self.axis):  # wheel / shift+wheel / touchpad swipe -> scroll sideways
+            w.bind("<MouseWheel>", self._on_wheel)
+            w.bind("<Shift-MouseWheel>", self._on_wheel)
+        self.canvas.bind("<Left>", lambda e: self._xview("scroll", -3, "units"))
+        self.canvas.bind("<Right>", lambda e: self._xview("scroll", 3, "units"))
+        self.canvas.bind("<Button-1>", lambda e: self.canvas.focus_set(), add="+")  # then ← / → scroll
 
         right = ttk.Frame(panes)
         title_row = ttk.Frame(right)
@@ -1071,6 +1198,7 @@ class CompetitorsView(ttk.Frame):
         if upd:
             self.status.configure(text=self.status.cget("text") + f" · ενημέρωση {upd:%d/%m %H:%M}")
         self.draw()
+        self.canvas.xview_moveto(0)  # start at the biggest company
         self.fill_jobs()
 
     # -- chart -----------------------------------------------------------------
@@ -1126,6 +1254,7 @@ class CompetitorsView(ttk.Frame):
         self.metric = m
         self._paint_metric_buttons()
         self.draw()
+        self.canvas.xview_moveto(0)  # new order -> back to the leader
 
     def _paint_metric_buttons(self) -> None:
         for k, b in self.m_buttons.items():
@@ -1138,22 +1267,27 @@ class CompetitorsView(ttk.Frame):
 
     def draw(self) -> None:
         """Stacked columns: one column per company, one segment per job (its money), total on top."""
-        c = self.canvas
+        c, ax = self.canvas, self.axis
         c.delete("all")
-        comps = [x for x in self.data.get("companies", []) if (x.get(self.metric) or 0) > 0]
+        ax.delete("all")
+        comps = list(self.data.get("companies", []))  # all of them; no declared amount -> "—" at the end
         comps.sort(key=lambda x: (-(x.get(self.metric) or 0), -(x.get("jobs") or 0)))
-        comps = comps[: self.TOP_N]
-        self.chart_title.configure(text=f"Top {len(comps)} εταιρείες · "
-                                        f"{'χρήματα ανά δουλειά και σύνολο' if self.metric == 'total' else 'δουλειές ανά εταιρεία'}")
+        self.chart_title.configure(text=f"Όλες οι εταιρείες ({len(comps)}) · "
+                                        f"{'χρήματα ανά δουλειά και σύνολο' if self.metric == 'total' else 'δουλειές ανά εταιρεία'}"
+                                        " · κύλιση με τη ροδέλα")
         self.cols, self.segs = [], []
         if not comps:
+            c.configure(scrollregion=(0, 0, c.winfo_width(), c.winfo_height()))
             c.create_text(max(c.winfo_width(), 200) // 2, 60, fill=MUTED, font=self.body,
                           text="Φόρτωση…" if not self.data else "Δεν υπάρχουν δεδομένα")
             return
         W, H = c.winfo_width(), c.winfo_height()
         lh = self.body.metrics("linespace")
-        x0, x1 = self.body.measure("12,5M €") + 14, W - 12
-        slot = (x1 - x0) / len(comps)
+        # Every company gets a fixed-width column; when they don't fit, the chart scrolls sideways.
+        x0 = SP2
+        slot = max(lh * self.SLOT_LINES, (W - x0 - SP3) / len(comps))
+        x1 = x0 + slot * len(comps)
+        c.configure(scrollregion=(0, 0, x1 + SP3, H))
         # One row of equal company cards under the columns: logo, or the short name in two lines.
         card_gap = max(SP1, min(SP3, slot * 0.06))
         card_w = slot - card_gap
@@ -1161,13 +1295,14 @@ class CompetitorsView(ttk.Frame):
         card_h = int(max(min_card_h, min(card_w * 0.5, H * 0.2, 88)))
         top, bottom = lh * 1.6, H - card_h - SP3 - SP2
         col_w = max(10, min(slot * 0.62, lh * 4))
-        vmax = nice_max(max(x[self.metric] for x in comps))
+        vmax = nice_max(max((x.get(self.metric) or 0) for x in comps) or 1)
         yv = lambda v: bottom - (bottom - top) * v / vmax
-        for i in range(5):  # recessive grid + y labels
+        aw = int(ax.cget("width"))
+        for i in range(5):  # recessive grid (scrolls) + y labels (fixed strip on the left)
             v = vmax * i / 4
             gy = yv(v)
             c.create_line(x0, gy, x1, gy, fill=LINE)
-            c.create_text(x0 - 8, gy, text=self._fmt_axis(v), fill=MUTED, font=self.body, anchor="e")
+            ax.create_text(aw - SP2, gy, text=self._fmt_axis(v), fill=MUTED, font=self.body, anchor="e")
         for ci, comp in enumerate(comps):
             cx = x0 + slot * (ci + 0.5)
             k = self.key_of(comp)
@@ -1187,7 +1322,10 @@ class CompetitorsView(ttk.Frame):
                 fill = BAR_HOVER if hov_seg else (BAR_SEL if sel or hov_col else base)
                 c.create_rectangle(cx - col_w / 2, ya + gap, cx + col_w / 2, yb - gap, outline="", fill=fill)
                 self.segs.append((cx - col_w / 2, ya, cx + col_w / 2, yb, ci, comp, j))
-            total_txt = self._fmt_axis(comp[self.metric]) if self.metric == "total" else str(comp["jobs"])
+            if self.metric == "total":
+                total_txt = self._fmt_axis(comp["total"]) if comp.get("total") else "—"
+            else:
+                total_txt = str(comp["jobs"])
             c.create_text(cx, yv(acc) - 4, text=total_txt, anchor="s", fill=TEXT if not dim else MUTED,
                           font=self.bold if sel or hov_col else self.body)
             # company card
@@ -1234,7 +1372,9 @@ class CompetitorsView(ttk.Frame):
         tid = c.create_text(0, 0, text="\n".join(lines), anchor="nw", fill=TEXT, font=self.body, tags="tip")
         bx0, by0, bx1, by1 = c.bbox(tid)
         w, h = bx1 - bx0 + 22, by1 - by0 + 16
-        x = self._mx + 18 if self._mx + 18 + w < c.winfo_width() - 6 else self._mx - w - 18
+        vx0 = c.canvasx(0)  # left edge of the visible (scrolled) part, in canvas coordinates
+        x = self._mx + 18 if self._mx + 18 + w < vx0 + c.winfo_width() - 6 else self._mx - w - 18
+        x = max(x, vx0 + 6)
         y = min(max(self._my - h // 2, 6), c.winfo_height() - h - 6)
         c.coords(tid, x + 11, y + 8)
         rid = c.create_rectangle(x, y, x + w, y + h, fill=RAISED, outline=LINE, tags="tip")
@@ -1248,8 +1388,17 @@ class CompetitorsView(ttk.Frame):
         return (col[2], None) if col else None
 
     def on_motion(self, e) -> None:
-        self._mx, self._my = e.x, e.y
-        self.set_hover(self._hit(e.x, e.y))
+        self._mx, self._my = self.canvas.canvasx(e.x), e.y  # canvas coords (the chart scrolls sideways)
+        self.set_hover(self._hit(self._mx, self._my))
+
+    def _xview(self, *args) -> None:
+        self.canvas.xview(*args)
+        if self.hover is not None:  # tooltip would be left behind at the old spot
+            self.set_hover(None)
+
+    def _on_wheel(self, e) -> str:
+        self._xview("scroll", -3 if e.delta > 0 else 3, "units")
+        return "break"
 
     def set_hover(self, h) -> None:
         same = h is not None and h == self.hover
@@ -1261,7 +1410,7 @@ class CompetitorsView(ttk.Frame):
             self.draw()
 
     def on_click(self, e) -> None:
-        h = self._hit(e.x, e.y)
+        h = self._hit(self.canvas.canvasx(e.x), e.y)
         if h is not None:
             comp = next(cl[3] for cl in self.cols if cl[2] == h[0])
             k = self.key_of(comp)

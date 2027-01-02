@@ -1,0 +1,215 @@
+/*
+ * LEDit Radar 2.0 — design tokens.
+ * Every colour, surface, radius, shadow and duration in the app comes from here.
+ * Switches on <html>: data-theme="dark|light", data-transparency="reduced", data-motion="reduced", data-density="compact".
+ */
+
+:root,
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* base */
+  --bg-0: #070b14;          /* window */
+  --bg-1: #0b1120;          /* secondary planes */
+  --bg-2: #101827;          /* elevated, opaque (behind dense tables) */
+  --bg-3: #162033;          /* hover on opaque rows */
+
+  /* accents — one blue family, cyan only for data/illumination */
+  --accent: #247bff;
+  --accent-strong: #4d94ff; /* text/icons on dark: 5.9:1 on --bg-2 */
+  --accent-2: #42cbff;
+  --accent-3: #65deff;
+  --accent-soft: rgba(36, 123, 255, 0.16);
+  --accent-line: rgba(77, 148, 255, 0.55);
+  --on-accent: #ffffff;
+
+  /* text (contrast on --bg-2: 16.9 / 8.1 / 5.1) */
+  --text-1: #f4f7ff;
+  --text-2: #a9b6cc;
+  --text-3: #8293ae;
+
+  /* semantic — always paired with an icon or a word, never colour alone */
+  --success: #32d49b;
+  --warning: #ffb84d;
+  --danger: #ff627d;
+  --info: #64a5ff;
+  --cyan-text: var(--accent-2);
+  --count-bg: #8fbcff;       /* dark text on light blue: 9:1 (white on --accent was 3.9:1) */
+  --count-fg: #071530;
+  --success-soft: rgba(50, 212, 155, 0.13);
+  --warning-soft: rgba(255, 184, 77, 0.13);
+  --danger-soft: rgba(255, 98, 125, 0.14);
+  --info-soft: rgba(100, 165, 255, 0.13);
+
+  /* glass */
+  --glass: rgba(20, 32, 54, 0.58);
+  --glass-elevated: rgba(28, 43, 69, 0.72);
+  --glass-dense: rgba(13, 20, 35, 0.9);    /* behind tables and long text */
+  --glass-border: rgba(255, 255, 255, 0.09);
+  --glass-border-strong: rgba(255, 255, 255, 0.14);
+  --glass-highlight: rgba(255, 255, 255, 0.15);
+  --glass-blur: 22px;
+  --glass-blur-strong: 28px;
+  --hairline: rgba(255, 255, 255, 0.06);
+  --row-hover: rgba(255, 255, 255, 0.035);
+  --row-selected: rgba(36, 123, 255, 0.14);
+
+  /* depth */
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.35), 0 4px 14px -6px rgba(0, 0, 0, 0.5);
+  --shadow-2: 0 2px 6px rgba(0, 0, 0, 0.32), 0 18px 40px -16px rgba(0, 0, 0, 0.65);
+  --shadow-3: 0 30px 80px -20px rgba(0, 0, 0, 0.75), 0 8px 24px rgba(0, 0, 0, 0.4);
+  --inner-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+
+  /* background lighting */
+  --bg-light-1: rgba(36, 123, 255, 0.2);
+  --bg-light-2: rgba(66, 203, 255, 0.09);
+  --bg-light-3: rgba(36, 123, 255, 0.06);
+  --grid-line: rgba(130, 160, 210, 0.045);
+
+  /* charts */
+  --chart-grid: rgba(255, 255, 255, 0.06);
+  --chart-axis: #8293ae;
+  --chart-1: #4d94ff;
+  --chart-2: #42cbff;
+  --chart-3: #9b8cff;
+  --chart-4: #32d49b;
+  --chart-5: #ffb84d;
+  --map-empty: #142037;
+  --map-low: #1d3a6e;
+  --map-high: #42cbff;
+
+  --scrollbar: rgba(255, 255, 255, 0.12);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg-0: #e9eef6;
+  --bg-1: #f2f5fa;
+  --bg-2: #ffffff;
+  --bg-3: #f1f5fb;
+
+  --accent: #1f6feb;
+  --accent-strong: #1559c8;  /* 6.2:1 on white */
+  --accent-2: #0a8fc4;
+  --accent-3: #0b9fd6;
+  --accent-soft: rgba(31, 111, 235, 0.1);
+  --accent-line: rgba(31, 111, 235, 0.45);
+
+  --text-1: #0b1324;
+  --text-2: #42506a;
+  --text-3: #5d6b84;          /* 5.3:1 on white */
+
+  --success: #0b7350;        /* ≥ 4.5:1 on its soft tint (badges at 11.5px) */
+  --warning: #8a4f00;
+  --cyan-text: #06688f;
+  --count-bg: #1559c8;
+  --count-fg: #ffffff;
+  --danger: #c8264a;
+  --info: #1f6feb;
+  --success-soft: rgba(15, 138, 95, 0.1);
+  --warning-soft: rgba(196, 120, 0, 0.12);
+  --danger-soft: rgba(200, 38, 74, 0.09);
+  --info-soft: rgba(31, 111, 235, 0.09);
+
+  --glass: rgba(255, 255, 255, 0.62);
+  --glass-elevated: rgba(255, 255, 255, 0.8);
+  --glass-dense: rgba(255, 255, 255, 0.94);
+  --glass-border: rgba(15, 30, 60, 0.09);
+  --glass-border-strong: rgba(15, 30, 60, 0.14);
+  --glass-highlight: rgba(255, 255, 255, 0.9);
+  --hairline: rgba(15, 30, 60, 0.07);
+  --row-hover: rgba(15, 30, 60, 0.035);
+  --row-selected: rgba(31, 111, 235, 0.09);
+
+  --shadow-1: 0 1px 2px rgba(15, 30, 60, 0.06), 0 4px 14px -6px rgba(15, 30, 60, 0.12);
+  --shadow-2: 0 2px 6px rgba(15, 30, 60, 0.06), 0 18px 40px -18px rgba(15, 30, 60, 0.22);
+  --shadow-3: 0 30px 80px -24px rgba(15, 30, 60, 0.35), 0 8px 24px rgba(15, 30, 60, 0.08);
+  --inner-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+
+  --bg-light-1: rgba(31, 111, 235, 0.14);
+  --bg-light-2: rgba(10, 143, 196, 0.1);
+  --bg-light-3: rgba(31, 111, 235, 0.05);
+  --grid-line: rgba(15, 30, 60, 0.04);
+
+  --chart-grid: rgba(15, 30, 60, 0.07);
+  --chart-axis: #5d6b84;
+  --chart-1: #1f6feb;
+  --chart-2: #0a8fc4;
+  --chart-3: #6d5bd0;
+  --chart-4: #0f8a5f;
+  --chart-5: #b36a00;
+  --map-empty: #dfe6f1;
+  --map-low: #a9c4ef;
+  --map-high: #1559c8;
+
+  --scrollbar: rgba(15, 30, 60, 0.16);
+}
+
+/* Reduced transparency: same layout, opaque surfaces, no backdrop filters (also the fallback for old GPUs). */
+:root[data-transparency="reduced"] {
+  --glass: var(--bg-1);
+  --glass-elevated: var(--bg-2);
+  --glass-dense: var(--bg-2);
+  --glass-blur: 0px;
+  --glass-blur-strong: 0px;
+}
+
+:root {
+  /* radius: one scale, used by hierarchy (control < card < shell) */
+  --r-xs: 4px;
+  --r-sm: 6px;
+  --r-md: 8px;
+  --r-lg: 12px;
+  --r-xl: 16px;
+
+  /* type */
+  --font-sans: "Inter Variable", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+  --fs-page: 26px;
+  --fs-value: 28px;
+  --fs-section: 16px;
+  --fs-body: 14px;
+  --fs-table: 13px;
+  --fs-label: 12px;
+  --fs-micro: 11px;
+
+  /* spacing (4px grid) */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+
+  /* layout */
+  --sidebar-w: 240px;
+  --sidebar-w-collapsed: 72px;
+  --header-h: 60px;
+  --drawer-w: 520px;
+  --row-h: 40px;
+
+  /* motion */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-fast: 150ms;
+  --dur: 220ms;
+  --dur-slow: 300ms;
+}
+
+:root[data-density="compact"] {
+  --row-h: 34px;
+  --fs-table: 12.5px;
+}
+
+:root[data-motion="reduced"] {
+  --dur-fast: 0ms;
+  --dur: 0ms;
+  --dur-slow: 0ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion="full"]) {
+    --dur-fast: 0ms;
+    --dur: 0ms;
+    --dur-slow: 0ms;
+  }
+}

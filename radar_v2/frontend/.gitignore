@@ -1,0 +1,6 @@
+node_modules/
+dist/
+*.local
+# Data snapshots never live here (they are in %LOCALAPPDATA%\LEDitRadar\radar_v2), but just in case:
+snapshot/
+*.sqlite
